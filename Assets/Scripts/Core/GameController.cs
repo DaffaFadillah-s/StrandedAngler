@@ -30,7 +30,7 @@ namespace StrandedAngler.Core
         [SerializeField] private float vanZoneMaxX = -9f;
         [SerializeField] private float wandererMinX = 2f;
         [SerializeField] private float wandererMaxX = 8f;
-        [SerializeField] private float pierZoneMinX = 14.5f;
+        [SerializeField] private float pierZoneMinX = 25.0f;
 
         [Header("Catch Decision Events")]
         public UnityEvent<FishSpeciesData, CaughtFishRecord> onPresentCatchDecision;

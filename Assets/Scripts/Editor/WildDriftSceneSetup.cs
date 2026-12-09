@@ -41,13 +41,13 @@ namespace StrandedAngler.EditorTools
             EnsureTmpEssentials();
 
             // 1. Auto-slice all transparent pixel sprite sheets cleanly (PPU=32, Point filter, Bottom-Center)
-            Sprite[] playerIdle = SliceSpriteGrid("Assets/Art/Sprites/Player_Idle_6f_128x128.png", 128, 128, 6);
-            Sprite[] playerWalk = SliceSpriteGrid("Assets/Art/Sprites/Player_Walk_8f_128x128.png", 128, 128, 8);
-            Sprite[] playerRun = SliceSpriteGrid("Assets/Art/Sprites/Player_Run_8f_128x128.png", 128, 128, 8);
-            Sprite[] playerCrouch = SliceSpriteGrid("Assets/Art/Sprites/Player_Crouch_6f_128x128.png", 128, 128, 6);
-            Sprite[] playerJump = SliceSpriteGrid("Assets/Art/Sprites/Player_Jump_6f_128x128.png", 128, 128, 6);
-            Sprite[] playerUpgradeHeal = SliceSpriteGrid("Assets/Art/Sprites/Player_UpgradeHeal_8f_128x128.png", 128, 128, 8);
-            Sprite[] playerFishCastReel = SliceSpriteGrid("Assets/Art/Sprites/Player_FishCastReel_8f_128x128.png", 128, 128, 8);
+            Sprite[] playerIdle = SliceSpriteGrid("Assets/Art/Sprites/Player_Idle_10f_128x128.png", 128, 128, 10, 44f);
+            Sprite[] playerWalk = SliceSpriteGrid("Assets/Art/Sprites/Player_Walk_24f_128x128.png", 128, 128, 24, 44f);
+            Sprite[] playerRun = SliceSpriteGrid("Assets/Art/Sprites/Player_Run_8f_128x128.png", 128, 128, 8, 44f);
+            Sprite[] playerCrouch = SliceSpriteGrid("Assets/Art/Sprites/Player_Crouch_6f_128x128.png", 128, 128, 6, 44f);
+            Sprite[] playerJump = SliceSpriteGrid("Assets/Art/Sprites/Player_Jump_6f_128x128.png", 128, 128, 6, 44f);
+            Sprite[] playerUpgradeHeal = SliceSpriteGrid("Assets/Art/Sprites/Player_UpgradeHeal_8f_128x128.png", 128, 128, 8, 44f);
+            Sprite[] playerFishCastReel = SliceSpriteGrid("Assets/Art/Sprites/Player_FishCastReel_8f_128x128.png", 128, 128, 8, 44f);
             Sprite[] npcIdle = SliceSpriteGrid("Assets/Art/Sprites/NPC_Wanderer_Idle_8f_160x160.png", 160, 160, 8);
             Sprite[] treeBreeze = SliceSpriteGrid("Assets/Art/Sprites/Prop_PineTree_Breeze_6f_192x256.png", 192, 256, 6);
 
@@ -92,6 +92,10 @@ namespace StrandedAngler.EditorTools
 
             // 3b. Layered forest & lake fog
             GameObject fogParallax = BuildVegetation(world.transform, treeBreeze, sharedBox);
+
+            // 3b-2. Stylized 16-bit daytime sky & mountain backdrop + harmonized daytime tree tints
+            DayBackgroundSceneApplier.AddOrUpdateDayBackground(world.transform, cam);
+            DayBackgroundSceneApplier.ApplyNaturalDockAndVegetationPolish(world.transform);
 
             // 3c. Camper Van & animated Campfire
             GameObject vanObj = CreateBoxSprite(world.transform, "CamperVan_Broken", sharedBox, new Vector3(-17f, -0.65f, 0f), new Vector3(3.6f, 1.7f, 1f), new Color(0.91f, 0.51f, 0.23f), -1);
@@ -192,7 +196,7 @@ namespace StrandedAngler.EditorTools
                 "[E] Rest Until Next Day", new Color(0.91f, 0.51f, 0.23f, 1f));
             BuildProximityPrompt(promptsRoot.transform, "Prompt_Wanderer", wandererObj.transform, Vector3.zero, new Vector3(0f, 3.65f, 0f), 2f, 8f,
                 "[E] Talk & Sell Fish", new Color(0.29f, 0.89f, 0.60f, 1f));
-            BuildProximityPrompt(promptsRoot.transform, "Prompt_Pier", null, new Vector3(19.2f, -1.5f, 0f), new Vector3(0f, 1.9f, 0f), 14.5f, 32f,
+            BuildProximityPrompt(promptsRoot.transform, "Prompt_Pier", null, new Vector3(27.8f, -1.5f, 0f), new Vector3(0f, 1.9f, 0f), 25.0f, 32f,
                 "[E] Cast Fishing Line", new Color(0.49f, 0.78f, 1f, 1f));
 
             // 7b. Overhead NPC Speech Bubble Chat (Sell Fish & Lore only)
@@ -699,7 +703,7 @@ namespace StrandedAngler.EditorTools
         // Low-level Sprite / UI / Serialization Helpers
         // ---------------------------------------------------------------------------------
 
-        private static Sprite[] SliceSpriteGrid(string assetPath, int cellW, int cellH, int count)
+        private static Sprite[] SliceSpriteGrid(string assetPath, int cellW, int cellH, int count, float ppu = UniversalPpu)
         {
             if (!File.Exists(assetPath))
             {
@@ -713,7 +717,8 @@ namespace StrandedAngler.EditorTools
 
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Multiple;
-            importer.spritePixelsPerUnit = UniversalPpu;
+            importer.spritePixelsPerUnit = ppu;
+            importer.maxTextureSize = 4096;
             importer.filterMode = FilterMode.Point;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.mipmapEnabled = false;

@@ -209,7 +209,7 @@ namespace StrandedAngler.Customization
         {
             if (renderer == null || variants == null || variants.Length == 0) return;
             int safeIndex = Mathf.Clamp(index, 0, variants.Length - 1);
-            if (variants[safeIndex] != null) renderer.sprite = variants[safeIndex];
+            if (variants[safeIndex] != null) { renderer.sprite = variants[safeIndex]; renderer.color = Color.white; }
         }
     }
 }

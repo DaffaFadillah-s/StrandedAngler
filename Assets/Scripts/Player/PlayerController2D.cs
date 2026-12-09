@@ -406,15 +406,15 @@ namespace StrandedAngler.Player
             bool moving = inputMag > 0.01f || Mathf.Abs(_smoothedVelX) > 0.35f;
             if (moving && running && runFrames != null && runFrames.Length > 0)
             {
-                pixelAnimator.Play(runFrames, 13f, true);
+                pixelAnimator.Play(runFrames, 14f, true);
             }
             else if (moving && walkFrames != null && walkFrames.Length > 0)
             {
-                pixelAnimator.Play(walkFrames, 10f, true);
+                pixelAnimator.Play(walkFrames, 18f, true);
             }
             else if (idleFrames != null && idleFrames.Length > 0)
             {
-                pixelAnimator.Play(idleFrames, 8f, true);
+                pixelAnimator.Play(idleFrames, 9f, true);
             }
         }
     }
