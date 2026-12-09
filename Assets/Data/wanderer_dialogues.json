@@ -1,0 +1,82 @@
+{
+  "nodes": [
+    {
+      "id": "greet_day1",
+      "minDay": 1,
+      "maxDay": 2,
+      "minCorruption": 0,
+      "maxCorruption": 25,
+      "speaker": "The Mysterious Wanderer",
+      "line": "Another stranded traveler by the pines? No rush, angler. Bring me any fish you catch—I pay good coin for fresh specimens.",
+      "choices": [
+        { "label": "Sell All Fish", "action": "SellBucket", "nextNodeId": "sell_prompt" },
+        { "label": "Ask About Lake Fog", "action": "None", "nextNodeId": "lore_early" }
+      ]
+    },
+    {
+      "id": "lore_early",
+      "minDay": 1,
+      "maxDay": 99,
+      "minCorruption": 0,
+      "maxCorruption": 35,
+      "speaker": "The Mysterious Wanderer",
+      "line": "These jars? Mere taxonomy... and midnight snacks. Brook Trout taste sweet in autumn, though deep-water anomalies hum with stranger chemistry.",
+      "choices": []
+    },
+    {
+      "id": "greet_uncanny",
+      "minDay": 1,
+      "maxDay": 99,
+      "minCorruption": 26,
+      "maxCorruption": 65,
+      "speaker": "The Mysterious Wanderer",
+      "line": "Do you feel how thick the mist is getting? Every specimen you sell sharpens my lantern... though the older lake species grow restless.",
+      "choices": [
+        { "label": "Sell All Fish", "action": "SellBucket", "nextNodeId": "sell_prompt" },
+        { "label": "Ask Why Fog Spreads", "action": "None", "nextNodeId": "lore_mid" }
+      ]
+    },
+    {
+      "id": "lore_mid",
+      "minDay": 1,
+      "maxDay": 99,
+      "minCorruption": 0,
+      "maxCorruption": 100,
+      "speaker": "The Mysterious Wanderer",
+      "line": "Take too many endangered elders from the trench and the water remembers. Release a few catches back to the waves if you prefer calmer skies.",
+      "choices": []
+    },
+    {
+      "id": "greet_horror",
+      "minDay": 1,
+      "maxDay": 99,
+      "minCorruption": 66,
+      "maxCorruption": 100,
+      "speaker": "The Mysterious Wanderer",
+      "line": "Glorious... the abyss beneath your pier glows emerald now! Keep feeding my vials, angler—something ancient and exotic is rising toward your hook.",
+      "choices": [
+        { "label": "Sell All Fish", "action": "SellBucket", "nextNodeId": "sell_prompt" }
+      ]
+    },
+    {
+      "id": "lore_horror",
+      "minDay": 1,
+      "maxDay": 99,
+      "minCorruption": 66,
+      "maxCorruption": 100,
+      "speaker": "The Mysterious Wanderer",
+      "line": "The lake haze has awakened the deep mutations. Sell them to me for rich coin... or release fish to cleanse the mist.",
+      "choices": []
+    },
+    {
+      "id": "sell_prompt",
+      "minDay": 1,
+      "maxDay": 99,
+      "minCorruption": 0,
+      "maxCorruption": 100,
+      "speaker": "The Mysterious Wanderer",
+      "line": "Let me inspect your bucket... fresh scales gleam brightest under emerald light.",
+      "choices": []
+    }
+  ]
+}

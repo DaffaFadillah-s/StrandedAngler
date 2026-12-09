@@ -1,0 +1,40 @@
+{
+  "rods": [
+    {
+      "id": "rod_driftwood",
+      "displayName": "Driftwood Rod",
+      "luckPercent": 10,
+      "barWidthPercent": 18,
+      "sellBonusPercent": 0,
+      "upgradeCost": 0,
+      "description": "A bent branch and old line from the van toolbox."
+    },
+    {
+      "id": "rod_willow",
+      "displayName": "Willow Caster",
+      "luckPercent": 16,
+      "barWidthPercent": 22,
+      "sellBonusPercent": 5,
+      "upgradeCost": 120,
+      "description": "Flexible willow that forgives shaky hands."
+    },
+    {
+      "id": "rod_ironwood",
+      "displayName": "Ironwood Reel",
+      "luckPercent": 24,
+      "barWidthPercent": 27,
+      "sellBonusPercent": 12,
+      "upgradeCost": 300,
+      "description": "Sturdy reel with a smooth, steady drag."
+    },
+    {
+      "id": "rod_abyssal",
+      "displayName": "Abyssal Lantern Rod",
+      "luckPercent": 35,
+      "barWidthPercent": 33,
+      "sellBonusPercent": 20,
+      "upgradeCost": 650,
+      "description": "Glows faintly green. Deep fish seem to notice it."
+    }
+  ]
+}
