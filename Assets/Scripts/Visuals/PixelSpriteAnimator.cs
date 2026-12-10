@@ -64,6 +64,17 @@ namespace StrandedAngler.Visuals
             if (_sr != null) _sr.sprite = clipFrames[_index];
         }
 
+        /// <summary>Swaps the underlying frame sheet while preserving the current sway/frame index (used for weather tree swaps).</summary>
+        public void SwapClipPreservePhase(Sprite[] clipFrames)
+        {
+            if (clipFrames == null || clipFrames.Length == 0) return;
+            frames = clipFrames;
+            int idx = Mathf.Max(0, _playing ? _index : startFrameOffset) % clipFrames.Length;
+            _index = idx;
+            if (_sr == null) _sr = GetComponent<SpriteRenderer>();
+            if (_sr != null) _sr.sprite = clipFrames[idx];
+        }
+
         /// <summary>Changes playback speed without restarting the current clip.</summary>
         public void SetSpeed(float fps)
         {

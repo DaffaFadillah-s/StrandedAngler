@@ -42,12 +42,13 @@ namespace StrandedAngler.EditorTools
 
             // 1. Auto-slice all transparent pixel sprite sheets cleanly (PPU=32, Point filter, Bottom-Center)
             Sprite[] playerIdle = SliceSpriteGrid("Assets/Art/Sprites/Player_Idle_10f_128x128.png", 128, 128, 10, 44f);
-            Sprite[] playerWalk = SliceSpriteGrid("Assets/Art/Sprites/Player_Walk_24f_128x128.png", 128, 128, 24, 44f);
+            Sprite[] playerWalk = SliceSpriteGrid("Assets/Art/Sprites/Player_Walk_8f_128x128.png", 128, 128, 8, 44f);
             Sprite[] playerRun = SliceSpriteGrid("Assets/Art/Sprites/Player_Run_8f_128x128.png", 128, 128, 8, 44f);
             Sprite[] playerCrouch = SliceSpriteGrid("Assets/Art/Sprites/Player_Crouch_6f_128x128.png", 128, 128, 6, 44f);
             Sprite[] playerJump = SliceSpriteGrid("Assets/Art/Sprites/Player_Jump_6f_128x128.png", 128, 128, 6, 44f);
             Sprite[] playerUpgradeHeal = SliceSpriteGrid("Assets/Art/Sprites/Player_UpgradeHeal_8f_128x128.png", 128, 128, 8, 44f);
             Sprite[] playerFishCastReel = SliceSpriteGrid("Assets/Art/Sprites/Player_FishCastReel_8f_128x128.png", 128, 128, 8, 44f);
+            Sprite[] playerFishPull = SliceSpriteGrid("Assets/Art/Sprites/Player_FishPull_4f_128x128.png", 128, 128, 4, 44f);
             Sprite[] npcIdle = SliceSpriteGrid("Assets/Art/Sprites/NPC_Wanderer_Idle_8f_160x160.png", 160, 160, 8);
             Sprite[] treeBreeze = SliceSpriteGrid("Assets/Art/Sprites/Prop_PineTree_Breeze_6f_192x256.png", 192, 256, 6);
 
@@ -154,6 +155,7 @@ namespace StrandedAngler.EditorTools
             SetSpriteArrayField(playerCtrl, "jumpFrames", playerJump);
             SetSpriteArrayField(playerCtrl, "upgradeHealFrames", playerUpgradeHeal);
             SetSpriteArrayField(playerCtrl, "fishCastReelFrames", playerFishCastReel);
+            SetSpriteArrayField(playerCtrl, "fishPullFrames", playerFishPull);
             if (playerIdle.Length > 0)
             {
                 SetSpriteArrayField(playerPixAnim, "frames", playerIdle);
@@ -279,6 +281,12 @@ namespace StrandedAngler.EditorTools
             SetField(gameController, "ecoHorrorManager", ecoHorror);
             SetField(gameController, "customizationManager", customizer);
             SetField(gameController, "hudController", hud);
+
+            DayBackgroundSceneApplier.ApplyFishAssetsAndPullVisual();
+            DayBackgroundSceneApplier.ApplyFishInventoryUi();
+            DayBackgroundSceneApplier.ApplyRodSpritesAndWandererUpgrade();
+            DayBackgroundSceneApplier.ApplyBottomHotbarUi();
+            DayBackgroundSceneApplier.ApplyWeatherVegetationAndFX(world.transform);
 
             Directory.CreateDirectory(Path.Combine(Application.dataPath, "Scenes"));
             const string scenePath = "Assets/Scenes/MainLakePrototype.unity";

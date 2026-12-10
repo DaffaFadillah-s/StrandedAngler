@@ -21,7 +21,7 @@ namespace StrandedAngler.Player
     public class PlayerController2D : MonoBehaviour
     {
         [Header("Movement & Platformer Feel")]
-        [SerializeField] private float walkSpeed = 3.4f;
+        [SerializeField] private float walkSpeed = 2.75f;
         [SerializeField] private float runSpeed = 5.8f;
         [SerializeField] private float acceleration = 40f;
         [SerializeField] private float deceleration = 34f;
@@ -48,10 +48,12 @@ namespace StrandedAngler.Player
         [SerializeField] private Sprite[] jumpFrames;
         [SerializeField] private Sprite[] upgradeHealFrames;
         [SerializeField] private Sprite[] fishCastReelFrames;
+        [SerializeField] private Sprite[] fishPullFrames;
 
         [Header("Interaction Events")]
         public UnityEvent onInteractTriggered;
         public UnityEvent onJournalToggleTriggered;
+        public UnityEvent onInventoryToggleTriggered = new UnityEvent();
 
         private Rigidbody2D _rb;
         private Func<bool> _uiInputBlockChecker;
@@ -67,6 +69,8 @@ namespace StrandedAngler.Player
         private bool _isCrouching;
         private bool _movementLocked;
         private bool _isFishingPose;
+        private bool _isFishingReeling;
+        private bool _isFishingPulling;
         private float _fishingCastTimer;
         private bool _facingRight = true;
 
@@ -78,6 +82,12 @@ namespace StrandedAngler.Player
         // Upgrade Heal Aura state
         private float _upgradeAuraTimer;
         private float _footstepDustTimer;
+        private float _fatigueSpeedMultiplier = 1f;
+
+        public void SetFatigueSpeedMultiplier(float multiplier)
+        {
+            _fatigueSpeedMultiplier = Mathf.Clamp(multiplier, 0.45f, 1f);
+        }
 
         public bool FacingRight => _facingRight;
         public Transform RodAttachmentPoint => rodAttachmentPoint;
@@ -151,6 +161,11 @@ namespace StrandedAngler.Player
                 onJournalToggleTriggered?.Invoke();
             }
 
+            if (kb.iKey.wasPressedThisFrame || kb.bKey.wasPressedThisFrame)
+            {
+                onInventoryToggleTriggered?.Invoke();
+            }
+
             if (!uiBlocked && kb.eKey.wasPressedThisFrame)
             {
                 onInteractTriggered?.Invoke();
@@ -173,9 +188,17 @@ namespace StrandedAngler.Player
                     if (_fishingCastTimer > 0f)
                     {
                         _fishingCastTimer -= dt;
-                        if (_fishingCastTimer <= 0f && _reelStruggleSubClip != null && _reelStruggleSubClip.Length > 0)
+                        if (_fishingCastTimer <= 0f && !_isFishingPulling)
                         {
-                            pixelAnimator?.Play(_reelStruggleSubClip, 10f, true);
+                            if (_isFishingReeling && _reelStruggleSubClip != null && _reelStruggleSubClip.Length > 0)
+                            {
+                                pixelAnimator?.Play(_reelStruggleSubClip, 10f, true);
+                            }
+                            else if (_castWhipSubClip != null && _castWhipSubClip.Length > 0)
+                            {
+                                // Hold cast-ready rod pose while waiting for a bite
+                                pixelAnimator?.SetManualFrame(_castWhipSubClip, _castWhipSubClip.Length - 1);
+                            }
                         }
                     }
                 }
@@ -291,7 +314,7 @@ namespace StrandedAngler.Player
         {
             float maxSpd = (_movementLocked || _isCrouching || _upgradeAuraTimer > 0f)
                 ? 0f
-                : (_isRunning ? runSpeed : walkSpeed);
+                : (_isRunning ? runSpeed : walkSpeed) * _fatigueSpeedMultiplier;
             float desiredVelX = _moveInputX * maxSpd;
 
             float rate;
@@ -330,6 +353,8 @@ namespace StrandedAngler.Player
         {
             _movementLocked = locked;
             _isFishingPose = locked;
+            _isFishingReeling = false;
+            _isFishingPulling = false;
             _smoothedVelX = 0f;
             _isCrouching = false;
             _upgradeAuraTimer = 0f;
@@ -351,7 +376,7 @@ namespace StrandedAngler.Player
                 if (_castWhipSubClip == null) BuildFishingSubClips();
                 if (pixelAnimator != null && _castWhipSubClip != null && _castWhipSubClip.Length > 0)
                 {
-                    _fishingCastTimer = 0.34f; // 4 frames @ ~12 FPS -> transitions into Reeling Loop
+                    _fishingCastTimer = 0.34f; // 4 frames @ ~12 FPS -> holds ready rod pose until bite!
                     pixelAnimator.Play(_castWhipSubClip, 12f, false, true);
                 }
             }
@@ -359,6 +384,30 @@ namespace StrandedAngler.Player
             {
                 _fishingCastTimer = 0f;
                 UpdateLocomotionAnimation(0f, false, false);
+            }
+        }
+
+        public void SetFishingReeling(bool reeling)
+        {
+            _isFishingReeling = reeling;
+            if (!reeling) return;
+            _isFishingPulling = false;
+            if (_reelStruggleSubClip == null) BuildFishingSubClips();
+            if (pixelAnimator != null && _reelStruggleSubClip != null && _reelStruggleSubClip.Length > 0)
+            {
+                _fishingCastTimer = 0f;
+                pixelAnimator.Play(_reelStruggleSubClip, 10f, true);
+            }
+        }
+
+        public void SetFishPullFrame(int frameIndex)
+        {
+            _isFishingPulling = true;
+            _fishingCastTimer = 0f;
+            if (pixelAnimator != null && fishPullFrames != null && fishPullFrames.Length > 0)
+            {
+                int clamped = Mathf.Clamp(frameIndex, 0, fishPullFrames.Length - 1);
+                pixelAnimator.SetManualFrame(fishPullFrames, clamped);
             }
         }
 
@@ -402,19 +451,19 @@ namespace StrandedAngler.Player
                 return;
             }
 
-            // Priority 4: Run / Walk / Idle
+            // Priority 4: Panicked Run / Timid Walk / Scared Idle
             bool moving = inputMag > 0.01f || Mathf.Abs(_smoothedVelX) > 0.35f;
             if (moving && running && runFrames != null && runFrames.Length > 0)
             {
-                pixelAnimator.Play(runFrames, 14f, true);
+                pixelAnimator.Play(runFrames, 15f, true);
             }
             else if (moving && walkFrames != null && walkFrames.Length > 0)
             {
-                pixelAnimator.Play(walkFrames, 18f, true);
+                pixelAnimator.Play(walkFrames, 8.5f, true);
             }
             else if (idleFrames != null && idleFrames.Length > 0)
             {
-                pixelAnimator.Play(idleFrames, 9f, true);
+                pixelAnimator.Play(idleFrames, 7.0f, true);
             }
         }
     }

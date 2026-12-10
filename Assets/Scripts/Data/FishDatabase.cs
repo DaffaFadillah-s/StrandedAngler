@@ -64,7 +64,9 @@ namespace StrandedAngler.Data
 
             foreach (FishSpeciesData fish in _allSpecies)
             {
-                bool weatherMatches = fish.anyWeather || fish.ParsedWeather == currentWeather;
+                bool weatherMatches = fish.anyWeather
+                    || fish.ParsedWeather == currentWeather
+                    || (currentWeather == WeatherType.Normal && fish.ParsedWeather == WeatherType.Autumn);
                 if (!weatherMatches) continue;
 
                 float baseWeight = GetRarityBaseWeight(fish.ParsedRarity);

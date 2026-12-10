@@ -53,14 +53,21 @@ namespace StrandedAngler.Customization
 
         // ---- Derived stats (read by fishing, spawn roll, HUD, shop) ----
         public int RodCount => rodDatabase != null ? rodDatabase.Count : 1;
-        public FishingRodData ActiveRod => rodDatabase != null ? rodDatabase.GetRod(_save.upgrades.rodIndex) : null;
-        public FishingRodData NextRod => rodDatabase != null ? rodDatabase.GetNextRod(_save.upgrades.rodIndex) : null;
+        public int HighestUnlockedRodIndex => Mathf.Clamp(_save.upgrades.rodIndex, 0, Mathf.Max(0, RodCount - 1));
+        public int ActiveRodIndex => HighestUnlockedRodIndex;
+        public FishingRodData ActiveRod => rodDatabase != null ? rodDatabase.GetRod(ActiveRodIndex) : null;
+        public FishingRodData HighestUnlockedRod => ActiveRod;
+        public FishingRodData NextRod => rodDatabase != null ? rodDatabase.GetNextRod(HighestUnlockedRodIndex) : null;
+        public string EquippedRodSkinId => _save.upgrades != null ? (_save.upgrades.equippedRodSkinId ?? string.Empty) : string.Empty;
+        public RodSkinDefinition EquippedRodSkin => RodSkinCatalog.GetById(EquippedRodSkinId);
         public float CharacterLuckPercent => PlayerStatCalculator.CharacterLuckPercentAtLevel(_save.upgrades.luckLevel);
         public float FocusBonusPercent => PlayerStatCalculator.FocusBonusPercentAtLevel(_save.upgrades.focusControlLevel);
         public float TotalLuckPercent => PlayerStatCalculator.TotalLuckPercent(_save.upgrades, ActiveRod);
         public float TotalBarWidthPercent => PlayerStatCalculator.TotalBarWidthPercent(_save.upgrades, ActiveRod);
         public float TotalBarWidth01 => TotalBarWidthPercent / 100f;
         public float ActiveSellBonusPercent => ActiveRod != null ? ActiveRod.sellBonusPercent : 0f;
+
+        public FishingRodData GetRodByTier(int tierIndex) => rodDatabase != null ? rodDatabase.GetRod(tierIndex) : null;
 
         private string SaveFilePath => Path.Combine(Application.persistentDataPath, "wild_drift_save.json");
 
@@ -73,8 +80,24 @@ namespace StrandedAngler.Customization
                 if (loaded != null) _save = loaded;
             }
 
+            EnsureStarterRodSkins();
             ApplyAllVisualLayers();
             onSaveStateUpdated?.Invoke(_save);
+        }
+
+        private void EnsureStarterRodSkins()
+        {
+            if (_save.unlockedRodSkinIds == null)
+                _save.unlockedRodSkinIds = new System.Collections.Generic.List<string>();
+
+            for (int i = 0; i < RodSkinCatalog.AllSkins.Length; i++)
+            {
+                RodSkinDefinition def = RodSkinCatalog.AllSkins[i];
+                if (def.starterOwned && !_save.unlockedRodSkinIds.Contains(def.id))
+                {
+                    _save.unlockedRodSkinIds.Add(def.id);
+                }
+            }
         }
 
         public void SaveProgress()
@@ -92,6 +115,7 @@ namespace StrandedAngler.Customization
             }
 
             _save = new SaveData();
+            EnsureStarterRodSkins();
             ApplyAllVisualLayers();
             SaveProgress();
         }
@@ -122,7 +146,69 @@ namespace StrandedAngler.Customization
 
             _save.coins -= cost;
             _save.upgrades.rodIndex++;
+            _save.upgrades.equippedRodTierIndex = _save.upgrades.rodIndex;
             _save.upgrades.lineStrengthLevel++;
+            // Clear cosmetic override when upgrading so the player immediately sees their shiny new rod tier!
+            // (They can re-attach any cosmetic skin from Inventory -> Rod Skins anytime.)
+            _save.upgrades.equippedRodSkinId = string.Empty;
+            ApplyAllVisualLayers();
+            SaveProgress();
+            onCharacterOrRodUpgraded?.Invoke();
+            return true;
+        }
+
+        public bool IsRodSkinOwned(string skinId)
+        {
+            if (string.IsNullOrEmpty(skinId)) return true;
+            EnsureStarterRodSkins();
+            return _save.unlockedRodSkinIds.Contains(skinId);
+        }
+
+        public bool TrySelectOwnedRodTier(int tierIndex)
+        {
+            if (tierIndex < 0 || tierIndex > HighestUnlockedRodIndex) return false;
+            _save.upgrades.equippedRodTierIndex = tierIndex;
+            ApplyAllVisualLayers();
+            SaveProgress();
+            return true;
+        }
+
+        /// <summary>
+        /// Attaches a cosmetic rod skin stored in Inventory onto whichever fishing rod you currently have equipped.
+        /// Pass empty string "" to detach the cosmetic skin and show the rod tier's native look.
+        /// </summary>
+        public bool TryAttachRodSkin(string skinId)
+        {
+            if (string.IsNullOrEmpty(skinId))
+            {
+                _save.upgrades.equippedRodSkinId = string.Empty;
+                ApplyAllVisualLayers();
+                SaveProgress();
+                return true;
+            }
+
+            if (!IsRodSkinOwned(skinId)) return false;
+            _save.upgrades.equippedRodSkinId = skinId;
+            ApplyAllVisualLayers();
+            SaveProgress();
+            return true;
+        }
+
+        public bool TryUnlockAndAttachRodSkin(string skinId)
+        {
+            RodSkinDefinition def = RodSkinCatalog.GetById(skinId);
+            if (def == null) return false;
+
+            if (IsRodSkinOwned(skinId))
+            {
+                return TryAttachRodSkin(skinId);
+            }
+
+            if (_save.coins < def.unlockCost) return false;
+
+            _save.coins -= def.unlockCost;
+            _save.unlockedRodSkinIds.Add(def.id);
+            _save.upgrades.equippedRodSkinId = def.id;
             ApplyAllVisualLayers();
             SaveProgress();
             onCharacterOrRodUpgraded?.Invoke();

@@ -18,6 +18,7 @@ namespace StrandedAngler.Fishing
             Idle,
             WaitingForBite,
             ReelingFocusBar,
+            PullingCatch,
             DecisionPrompt
         }
 
@@ -28,13 +29,15 @@ namespace StrandedAngler.Fishing
         [SerializeField] private float catchFillRate = 0.24f;
         [SerializeField] private float cozyDrainRate = 0.09f;
 
-        [Header("Bite Timing")]
+        [Header("Bite & Pull Timing")]
         [SerializeField] private float minBiteWait = 1.4f;
         [SerializeField] private float maxBiteWait = 3.2f;
+        [SerializeField] private float pullCatchDuration = 1.25f;
 
         [Header("State Events")]
         public UnityEvent<FishingState> onStateChanged;
         public UnityEvent<float, float, float, float> onBarUpdated; // barCenter, barWidth, fishPos, catchProgress
+        public UnityEvent<FishSpeciesData, CaughtFishRecord> onFishPullStarted = new UnityEvent<FishSpeciesData, CaughtFishRecord>();
         public UnityEvent<FishSpeciesData, CaughtFishRecord> onFishHookedCompleted;
         public UnityEvent<string> onStatusMessage;
 
@@ -49,12 +52,15 @@ namespace StrandedAngler.Fishing
         private float _fishTargetPos = 0.5f;
         private float _fishRetargetTimer;
         private float _catchProgress;
+        private float _pullProgress01;
         private int _rodTier = 1;
 
         private Coroutine _waitBiteRoutine;
+        private Coroutine _pullCatchRoutine;
 
         public FishingState CurrentState => _state;
         public bool IsBusy => _state != FishingState.Idle;
+        public float PullAnimationProgress01 => _pullProgress01;
 
         /// <param name="barWidth01">Total focus bar width as 0-1 fraction (rod width + angler focus bonus).</param>
         public void ConfigureStats(float barWidth01, int rodTier)
@@ -79,6 +85,8 @@ namespace StrandedAngler.Fishing
         public void CancelFishing()
         {
             if (_waitBiteRoutine != null) StopCoroutine(_waitBiteRoutine);
+            if (_pullCatchRoutine != null) StopCoroutine(_pullCatchRoutine);
+            _pullProgress01 = 0f;
             _activeSpecies = null;
             _pendingCatch = null;
             SetState(FishingState.Idle);
@@ -155,14 +163,35 @@ namespace StrandedAngler.Fishing
 
             if (_catchProgress >= 1f)
             {
-                SetState(FishingState.DecisionPrompt);
-                onFishHookedCompleted?.Invoke(_activeSpecies, _pendingCatch);
+                if (_pullCatchRoutine != null) StopCoroutine(_pullCatchRoutine);
+                _pullCatchRoutine = StartCoroutine(PullCatchCoroutine());
             }
             else if (_catchProgress <= 0f)
             {
                 onStatusMessage?.Invoke("The fish slipped off gently—cast again anytime!");
                 CancelFishing();
             }
+        }
+
+        private IEnumerator PullCatchCoroutine()
+        {
+            _pullProgress01 = 0f;
+            SetState(FishingState.PullingCatch);
+            onStatusMessage?.Invoke($"Pulling up {_activeSpecies.commonName}!");
+            onFishPullStarted?.Invoke(_activeSpecies, _pendingCatch);
+
+            float duration = Mathf.Max(0.45f, pullCatchDuration);
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                _pullProgress01 = Mathf.Clamp01(elapsed / duration);
+                yield return null;
+            }
+
+            _pullProgress01 = 1f;
+            SetState(FishingState.DecisionPrompt);
+            onFishHookedCompleted?.Invoke(_activeSpecies, _pendingCatch);
         }
 
         private static bool IsFocusInputHeld()

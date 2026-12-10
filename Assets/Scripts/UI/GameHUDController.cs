@@ -42,6 +42,11 @@ namespace StrandedAngler.UI
         [SerializeField] private TMP_Text shopStatsText;
         [SerializeField] private TMP_Text shopFeedbackText;
 
+        [Header("Fish Inventory & Collection Modal ([I] / Hamburger Menu)")]
+        [SerializeField] private FishInventoryUI fishInventoryUi;
+        [SerializeField] private BottomHotbarUI bottomHotbarUi;
+        [SerializeField] private DaySummaryModalUI daySummaryModal;
+
         [Header("Field Journal Modal")]
         [SerializeField] private ModalPopAnimator journalModal;
         [SerializeField] private TMP_Text journalBodyText;
@@ -61,20 +66,26 @@ namespace StrandedAngler.UI
 
         [Header("Catch Decision Panel")]
         [SerializeField] private GameObject catchDecisionPanel;
+        [SerializeField] private Image catchFishIconImage;
         [SerializeField] private TMP_Text catchTitleText;
         [SerializeField] private TMP_Text catchFactsText;
+        [SerializeField] private FishingCatchVisual2D fishingCatchVisual;
 
         private bool _playUpgradeAuraOnShopClose;
+        private Image _staminaFillImg;
+        private TMP_Text _staminaLabelTxt;
 
         public bool IsShopOpen => shopModal != null && shopModal.IsOpen;
+        public bool IsInventoryOpen => fishInventoryUi != null && fishInventoryUi.IsOpen;
         public bool IsJournalOpen => journalModal != null && journalModal.IsOpen;
         public bool IsSettingsOpen => settingsModal != null && settingsModal.IsOpen;
+        public bool IsDaySummaryOpen => daySummaryModal != null && daySummaryModal.IsOpen;
 
         /// <summary>True while the NPC overhead speech bubble is open (drives Wanderer TALKING state).</summary>
         public bool IsWandererPanelOpen => wandererSpeechBubble != null && wandererSpeechBubble.IsOpen;
 
         /// <summary>True when a full modal is open and world [E] interactions should be ignored.</summary>
-        public bool IsBlockingWorldInteract => IsShopOpen || IsJournalOpen || IsSettingsOpen;
+        public bool IsBlockingWorldInteract => IsShopOpen || IsInventoryOpen || IsJournalOpen || IsSettingsOpen || IsDaySummaryOpen;
 
         /// <summary>True when floating proximity [E] badges should hide cleanly.</summary>
         public bool IsWorldPromptSuppressed =>
@@ -89,6 +100,8 @@ namespace StrandedAngler.UI
             {
                 dayWeatherFsm.onDayChanged.AddListener(_ => RefreshTopHud());
                 dayWeatherFsm.onWeatherChanged.AddListener(_ => RefreshTopHud());
+                dayWeatherFsm.onTimeOfDayChanged.AddListener(_ => RefreshTopHud());
+                dayWeatherFsm.onStaminaChanged.AddListener(UpdateStaminaBarVisual);
             }
 
             if (customizationManager != null)
@@ -108,6 +121,8 @@ namespace StrandedAngler.UI
                 gameController.onPresentCatchDecision.AddListener(ShowCatchDecision);
                 gameController.onOpenWandererDialogue.AddListener(ShowWandererDialogue);
                 gameController.onOpenJournalRequested.AddListener(ToggleJournal);
+                gameController.onOpenInventoryRequested.AddListener(ToggleInventory);
+                gameController.onDaySleepSummaryReady.AddListener(ShowDaySummary);
                 gameController.onPromptHintChanged.AddListener(SetPromptMessage);
             }
         }
@@ -117,18 +132,125 @@ namespace StrandedAngler.UI
             if (focusBarPanel != null) focusBarPanel.SetActive(false);
             if (catchDecisionPanel != null) catchDecisionPanel.SetActive(false);
             if (shopModal != null) shopModal.SetOpen(false, true);
+            if (fishInventoryUi != null) fishInventoryUi.SetOpen(false, true);
             if (journalModal != null) journalModal.SetOpen(false, true);
             if (settingsModal != null) settingsModal.SetOpen(false, true);
             if (hamburgerDropdown != null) hamburgerDropdown.SetOpen(false, true);
             if (wandererSpeechBubble != null) wandererSpeechBubble.CloseBubble();
+            EnsureStaminaAndSummaryUi();
+            if (dayWeatherFsm != null) UpdateStaminaBarVisual(dayWeatherFsm.Stamina, dayWeatherFsm.MaxStamina);
             RefreshTopHud();
+        }
+
+        private void EnsureStaminaAndSummaryUi()
+        {
+            Canvas canvas = GetComponentInParent<Canvas>();
+            if (canvas == null) canvas = FindAnyObjectByType<Canvas>();
+            if (canvas == null) return;
+
+            // 1. Ensure End-of-Day Summary Modal exists on HUD_Canvas
+            if (daySummaryModal == null)
+            {
+                Transform existing = canvas.transform.Find("DaySummaryModal");
+                GameObject go = existing != null
+                    ? existing.gameObject
+                    : new GameObject("DaySummaryModal", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+                if (existing == null) go.transform.SetParent(canvas.transform, false);
+                daySummaryModal = go.GetComponent<DaySummaryModalUI>();
+                if (daySummaryModal == null) daySummaryModal = go.AddComponent<DaySummaryModalUI>();
+            }
+
+            // 2. Ensure Top-Left Stamina Bar exists cleanly under StatsHudText!
+            if (_staminaFillImg == null)
+            {
+                Transform existingBar = canvas.transform.Find("StaminaHudBar");
+                GameObject barRoot = existingBar != null
+                    ? existingBar.gameObject
+                    : new GameObject("StaminaHudBar", typeof(RectTransform), typeof(Image));
+                if (existingBar == null)
+                {
+                    barRoot.transform.SetParent(canvas.transform, false);
+                    barRoot.transform.SetSiblingIndex(Mathf.Min(3, canvas.transform.childCount - 1));
+                }
+
+                RectTransform rRt = barRoot.GetComponent<RectTransform>();
+                rRt.anchorMin = new Vector2(0f, 1f);
+                rRt.anchorMax = new Vector2(0f, 1f);
+                rRt.pivot = new Vector2(0f, 1f);
+                rRt.anchoredPosition = new Vector2(98f, -92f);
+                rRt.sizeDelta = new Vector2(260f, 22f);
+                barRoot.GetComponent<Image>().color = new Color(0.05f, 0.07f, 0.16f, 0.88f);
+
+                Transform fillT = barRoot.transform.Find("StaminaFill");
+                GameObject fillObj = fillT != null
+                    ? fillT.gameObject
+                    : new GameObject("StaminaFill", typeof(RectTransform), typeof(Image));
+                if (fillT == null) fillObj.transform.SetParent(barRoot.transform, false);
+                RectTransform fRt = fillObj.GetComponent<RectTransform>();
+                fRt.anchorMin = new Vector2(0f, 0f);
+                fRt.anchorMax = new Vector2(1f, 1f);
+                fRt.offsetMin = new Vector2(3f, 3f);
+                fRt.offsetMax = new Vector2(-3f, -3f);
+                _staminaFillImg = fillObj.GetComponent<Image>();
+                _staminaFillImg.color = new Color(0.29f, 0.89f, 0.60f, 1f);
+                _staminaFillImg.raycastTarget = false;
+
+                Transform lblT = barRoot.transform.Find("StaminaLabel");
+                GameObject lblObj = lblT != null
+                    ? lblT.gameObject
+                    : new GameObject("StaminaLabel", typeof(RectTransform), typeof(TextMeshProUGUI));
+                if (lblT == null) lblObj.transform.SetParent(barRoot.transform, false);
+                RectTransform lRt = lblObj.GetComponent<RectTransform>();
+                lRt.anchorMin = Vector2.zero;
+                lRt.anchorMax = Vector2.one;
+                lRt.offsetMin = Vector2.zero;
+                lRt.offsetMax = Vector2.zero;
+                _staminaLabelTxt = lblObj.GetComponent<TextMeshProUGUI>();
+                if (TMP_Settings.instance != null && TMP_Settings.defaultFontAsset != null)
+                    _staminaLabelTxt.font = TMP_Settings.defaultFontAsset;
+                _staminaLabelTxt.fontSize = 13;
+                _staminaLabelTxt.fontStyle = FontStyles.Bold;
+                _staminaLabelTxt.alignment = TextAlignmentOptions.Center;
+                _staminaLabelTxt.color = Color.white;
+                _staminaLabelTxt.raycastTarget = false;
+            }
+        }
+
+        private void UpdateStaminaBarVisual(float current, float max)
+        {
+            float ratio = Mathf.Clamp01(current / Mathf.Max(1f, max));
+            if (_staminaFillImg != null)
+            {
+                RectTransform fRt = _staminaFillImg.rectTransform;
+                fRt.anchorMin = Vector2.zero;
+                fRt.anchorMax = new Vector2(ratio, 1f);
+                fRt.offsetMin = new Vector2(3f, 3f);
+                fRt.offsetMax = new Vector2(-3f, -3f);
+                _staminaFillImg.color = ratio > 0.45f
+                    ? new Color(0.29f, 0.89f, 0.60f, 1f)
+                    : (ratio > 0.22f
+                        ? new Color(0.95f, 0.72f, 0.24f, 1f)
+                        : new Color(0.92f, 0.26f, 0.28f, 1f));
+            }
+            if (_staminaLabelTxt != null)
+            {
+                string status = ratio <= 0.01f ? "EXHAUSTED — Sleep in Van!" : (ratio <= 0.28f ? $"Stamina: {Mathf.RoundToInt(ratio * 100f)}% (Sleepy)" : $"Stamina: {Mathf.RoundToInt(ratio * 100f)}%");
+                _staminaLabelTxt.text = status;
+            }
+        }
+
+        private void ShowDaySummary(DailySummaryReport report)
+        {
+            CloseAllOverlays();
+            EnsureStaminaAndSummaryUi();
+            daySummaryModal?.ShowSummary(report);
         }
 
         private void Update()
         {
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
-                if (IsShopOpen || IsJournalOpen || IsSettingsOpen)
+                if (IsShopOpen || IsInventoryOpen || IsJournalOpen || IsSettingsOpen)
                 {
                     CloseAllModals();
                 }
@@ -194,6 +316,33 @@ namespace StrandedAngler.UI
             }
         }
 
+        public void OnClickMenuOpenInventory()
+        {
+            if (IsFishingMinigameActive()) return;
+            bool wasOpenOnFish = IsInventoryOpen && fishInventoryUi != null && !fishInventoryUi.IsOnRodSkinsTab;
+            CloseAllOverlays();
+            if (!wasOpenOnFish && fishInventoryUi != null)
+            {
+                fishInventoryUi.OpenToFishTab();
+            }
+        }
+
+        public void OnClickOpenRodSkinsInventory()
+        {
+            if (IsFishingMinigameActive()) return;
+            bool wasOpenOnSkins = IsInventoryOpen && fishInventoryUi != null && fishInventoryUi.IsOnRodSkinsTab;
+            CloseAllOverlays();
+            if (!wasOpenOnSkins && fishInventoryUi != null)
+            {
+                fishInventoryUi.OpenToRodSkinsTab();
+            }
+        }
+
+        public void ToggleInventory()
+        {
+            OnClickMenuOpenInventory();
+        }
+
         public void ToggleJournal()
         {
             OnClickMenuOpenJournal();
@@ -203,6 +352,7 @@ namespace StrandedAngler.UI
         {
             bool shopWasOpen = IsShopOpen;
             if (shopModal != null) shopModal.SetOpen(false);
+            if (fishInventoryUi != null) fishInventoryUi.SetOpen(false);
             if (journalModal != null) journalModal.SetOpen(false);
             if (settingsModal != null) settingsModal.SetOpen(false);
 
@@ -222,10 +372,11 @@ namespace StrandedAngler.UI
 
         private bool IsFishingMinigameActive()
         {
-            bool reeling = fishingController != null &&
-                           fishingController.CurrentState == FishingMinigameController.FishingState.ReelingFocusBar;
+            bool busy = fishingController != null &&
+                        (fishingController.CurrentState == FishingMinigameController.FishingState.ReelingFocusBar ||
+                         fishingController.CurrentState == FishingMinigameController.FishingState.PullingCatch);
             bool deciding = catchDecisionPanel != null && catchDecisionPanel.activeSelf;
-            return reeling || deciding;
+            return busy || deciding;
         }
 
         // -------------------------------------------------------------------------
@@ -261,21 +412,28 @@ namespace StrandedAngler.UI
         {
             if (gameController == null) return;
 
-            int earned = gameController.SellAllBucketToWanderer(out int soldCount);
+            int earned = gameController.SellAllUnlockedFish(out int soldCount, out int keptCount);
             if (wandererSpeechBubble != null)
             {
                 wandererSpeechBubble.UpdateBucketSummary(BuildBucketSummaryText());
                 if (soldCount > 0)
                 {
+                    string keptNote = keptCount > 0 ? $" ({keptCount} ★ Collection fish kept safe in your inventory!)" : "";
                     wandererSpeechBubble.PlayLine(
-                        $"Magnificent... {soldCount} specimen(s) traded for +{earned}g! Fresh scales feed both appetite and experiment.");
-                    SetPromptMessage($"Sold {soldCount} fish to The Wanderer for +{earned}g!");
+                        $"Magnificent... {soldCount} specimen(s) traded for +{earned}g!{keptNote}");
+                    SetPromptMessage($"Sold {soldCount} fish to The Wanderer for +{earned}g!{keptNote}");
+                }
+                else if (keptCount > 0)
+                {
+                    wandererSpeechBubble.PlayLine(
+                        $"All {keptCount} fish in your inventory are marked ★ Collection. Press [I] to unlock or sell individual fish.");
+                    SetPromptMessage("All stored fish are protected in ★ Collection — press [I] for Inventory.");
                 }
                 else
                 {
                     wandererSpeechBubble.PlayLine(
-                        "Your bucket holds only lake water, angler. Catch fish at the pier on the right, then bring them to me.");
-                    SetPromptMessage("Bucket is empty — catch fish at the Pier first.");
+                        "Your inventory holds only lake water, angler. Catch fish at the pier on the right, then bring them to me.");
+                    SetPromptMessage("Inventory is empty — catch fish at the Pier first.");
                 }
             }
         }
@@ -290,6 +448,42 @@ namespace StrandedAngler.UI
             wandererSpeechBubble.PlayLine(line);
         }
 
+        public void OnClickWandererUpgradeRod()
+        {
+            if (customizationManager == null) return;
+
+            int cost = customizationManager.GetRodUpgradeCost();
+            FishingRodData next = customizationManager.NextRod;
+            bool ok = customizationManager.TryUpgradeRod();
+            SyncFishingStats();
+            RefreshTopHud();
+
+            if (wandererSpeechBubble != null)
+            {
+                wandererSpeechBubble.UpdateBucketSummary(BuildBucketSummaryText());
+                if (ok)
+                {
+                    FishingRodData active = customizationManager.ActiveRod;
+                    gameController?.TriggerPlayerUpgradeHealAura();
+                    wandererSpeechBubble.PlayLine(
+                        $"Behold your new {active?.displayName}! Stronger line, finer craft—and you can still attach any Rod Skin from your Inventory [I].");
+                    SetPromptMessage($"Upgraded to {active?.displayName}!");
+                }
+                else if (cost < 0 || next == null)
+                {
+                    wandererSpeechBubble.PlayLine(
+                        "You already wield the Abyssal Lantern Rod—my finest craft. Open Inventory [I] -> Rod Skins to swap cosmetic wraps anytime.");
+                    SetPromptMessage("Your fishing rod is already at Maximum Tier!");
+                }
+                else
+                {
+                    wandererSpeechBubble.PlayLine(
+                        $"Crafting the {next.displayName} requires {cost}g (you have {customizationManager.State.coins}g). Sell more catches first!");
+                    SetPromptMessage($"Need {cost}g to upgrade to {next.displayName}.");
+                }
+            }
+        }
+
         public void OnClickCloseWanderer()
         {
             wandererSpeechBubble?.CloseBubble();
@@ -297,13 +491,20 @@ namespace StrandedAngler.UI
 
         private string BuildBucketSummaryText()
         {
-            if (customizationManager == null) return "Bucket: 0 fish";
+            if (customizationManager == null) return "Inventory: 0 fish";
             var bucket = customizationManager.State.bucket;
-            if (bucket == null || bucket.Count == 0) return "Bucket: Empty (0g)";
+            if (bucket == null || bucket.Count == 0) return "Inventory: Empty (0g)";
 
-            int totalValue = 0;
-            for (int i = 0; i < bucket.Count; i++) totalValue += bucket[i].sellPrice;
-            return $"Bucket: {bucket.Count} fish  (Worth +{totalValue}g)";
+            int unlockedCount = 0;
+            int unlockedValue = 0;
+            int keptCount = 0;
+            for (int i = 0; i < bucket.Count; i++)
+            {
+                if (bucket[i].isKeptForCollection) keptCount++;
+                else { unlockedCount++; unlockedValue += bucket[i].sellPrice; }
+            }
+            string keptStr = keptCount > 0 ? $"  |  ★ Kept: {keptCount}" : "";
+            return $"For Sale: {unlockedCount} (+{unlockedValue}g){keptStr}";
         }
 
         // -------------------------------------------------------------------------
@@ -358,7 +559,7 @@ namespace StrandedAngler.UI
             {
                 fishingController.ConfigureStats(
                     customizationManager.TotalBarWidth01,
-                    customizationManager.State.upgrades.rodIndex + 1);
+                    customizationManager.ActiveRodIndex + 1);
             }
         }
 
@@ -415,6 +616,13 @@ namespace StrandedAngler.UI
         {
             CloseAllOverlays();
             if (catchDecisionPanel != null) catchDecisionPanel.SetActive(true);
+            if (fishingCatchVisual == null) fishingCatchVisual = FindAnyObjectByType<FishingCatchVisual2D>();
+            if (catchFishIconImage != null && fishingCatchVisual != null)
+            {
+                Sprite fishSp = fishingCatchVisual.GetSpriteForSpecies(species.id);
+                catchFishIconImage.sprite = fishSp;
+                catchFishIconImage.enabled = fishSp != null;
+            }
             if (catchTitleText != null)
             {
                 catchTitleText.text = $"{species.commonName} [{species.rarity}] — {record.weightKg:0.00} kg";
@@ -433,6 +641,8 @@ namespace StrandedAngler.UI
             RefreshTopHudCore();
             RefreshStatsHud();
             if (IsShopOpen) RefreshShopStats();
+            if (IsInventoryOpen && fishInventoryUi != null) fishInventoryUi.RefreshInventory();
+            if (bottomHotbarUi != null) bottomHotbarUi.RefreshHotbar();
             if (IsWandererPanelOpen && wandererSpeechBubble != null)
             {
                 wandererSpeechBubble.UpdateBucketSummary(BuildBucketSummaryText());
@@ -444,7 +654,9 @@ namespace StrandedAngler.UI
             if (statsHudText == null || customizationManager == null) return;
             FishingRodData rod = customizationManager.ActiveRod;
             string rodName = rod != null ? rod.displayName : "Rod";
-            statsHudText.text = $"Rod: {rodName}   |   Luck {customizationManager.TotalLuckPercent:0}%   |   Focus Bar {customizationManager.TotalBarWidthPercent:0.#}%";
+            RodSkinDefinition skin = customizationManager.EquippedRodSkin;
+            string skinTag = skin != null ? $" [{skin.displayName}]" : "";
+            statsHudText.text = $"Rod: {rodName}{skinTag}   |   Luck {customizationManager.TotalLuckPercent:0}%   |   Focus Bar {customizationManager.TotalBarWidthPercent:0.#}%";
         }
 
         private void RefreshShopStats()
@@ -505,13 +717,15 @@ namespace StrandedAngler.UI
             if (dayWeatherText != null && dayWeatherFsm != null)
             {
                 int corruption = ecoHorrorManager != null ? ecoHorrorManager.EcosystemCorruption : 0;
-                dayWeatherText.text = $"Day {dayWeatherFsm.DayCount}  |  {dayWeatherFsm.CurrentWeather}  |  Lake Haze: {corruption}%";
+                string timeTag = dayWeatherFsm.TimeOfDayLabel;
+                string weatherName = dayWeatherFsm.CurrentWeather == WeatherType.Autumn ? "Fall" : dayWeatherFsm.CurrentWeather.ToString();
+                dayWeatherText.text = $"Day {dayWeatherFsm.DayCount}  |  {weatherName} ({timeTag})  |  Lake Haze: {corruption}%";
             }
 
             if (coinsBucketText != null && customizationManager != null)
             {
                 SaveData s = customizationManager.State;
-                coinsBucketText.text = $"Coins: {s.coins}g  |  Bucket: {s.bucket.Count}  |  Journal: {s.discoveredSpeciesIds.Count}/8";
+                coinsBucketText.text = $"Coins: {s.coins}g  |  Inventory [I]: {s.bucket.Count}  |  Journal: {s.discoveredSpeciesIds.Count}/8";
             }
         }
 
