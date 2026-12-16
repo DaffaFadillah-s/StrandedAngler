@@ -159,7 +159,14 @@ namespace StrandedAngler.Core
             // Anti-overlap: prevent world [E] triggers while Shop, Journal, or Settings modal is open
             if (hudController != null && hudController.IsBlockingWorldInteract) return;
 
-            if (fishingController.CurrentState == FishingMinigameController.FishingState.WaitingForBite)
+            if (fishingController.CurrentState == FishingMinigameController.FishingState.BiteAlert)
+            {
+                fishingController.ConfirmBiteHook();
+                return;
+            }
+
+            if (fishingController.CurrentState == FishingMinigameController.FishingState.CastingArc ||
+                fishingController.CurrentState == FishingMinigameController.FishingState.WaitingForBite)
             {
                 fishingController.CancelFishing();
                 return;
@@ -298,7 +305,7 @@ namespace StrandedAngler.Core
 
             CaughtFishRecord record = fishDatabase.GenerateCatchInstance(rolled, sellBonus);
             fishingController.ConfigureStats(barWidth01, rodTier);
-            playerController.SetFishingLock(true, true);
+            playerController.SetFishingPosePhase(PlayerController2D.FishingPosePhase.CastSwing, true);
             fishingController.BeginCast(rolled, record);
         }
 
@@ -332,9 +339,26 @@ namespace StrandedAngler.Core
 
         private void HandleFishingStateChanged(FishingMinigameController.FishingState next)
         {
-            if (next == FishingMinigameController.FishingState.Idle && playerController != null)
+            if (playerController == null) return;
+
+            switch (next)
             {
-                playerController.SetFishingLock(false);
+                case FishingMinigameController.FishingState.Idle:
+                    playerController.SetFishingPosePhase(PlayerController2D.FishingPosePhase.None);
+                    break;
+                case FishingMinigameController.FishingState.CastingArc:
+                    playerController.SetFishingPosePhase(PlayerController2D.FishingPosePhase.CastSwing, true);
+                    break;
+                case FishingMinigameController.FishingState.WaitingForBite:
+                    playerController.SetFishingPosePhase(PlayerController2D.FishingPosePhase.CalmWaitingHold, true);
+                    break;
+                case FishingMinigameController.FishingState.BiteAlert:
+                case FishingMinigameController.FishingState.ReelingFocusBar:
+                    playerController.SetFishingPosePhase(PlayerController2D.FishingPosePhase.ActiveReeling, true);
+                    break;
+                case FishingMinigameController.FishingState.DecisionPrompt:
+                    playerController.SetFishingPosePhase(PlayerController2D.FishingPosePhase.LandedDecision, true);
+                    break;
             }
         }
 

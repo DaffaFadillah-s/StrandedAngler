@@ -61,6 +61,7 @@ namespace StrandedAngler.UI
 
         [Header("Catch Decision Panel")]
         [SerializeField] private GameObject catchDecisionPanel;
+        [SerializeField] private Image catchFishIconImage;
         [SerializeField] private TMP_Text catchTitleText;
         [SerializeField] private TMP_Text catchFactsText;
 
@@ -222,10 +223,11 @@ namespace StrandedAngler.UI
 
         private bool IsFishingMinigameActive()
         {
-            bool reeling = fishingController != null &&
-                           fishingController.CurrentState == FishingMinigameController.FishingState.ReelingFocusBar;
+            bool activePhase = fishingController != null &&
+                               (fishingController.CurrentState == FishingMinigameController.FishingState.BiteAlert ||
+                                fishingController.CurrentState == FishingMinigameController.FishingState.ReelingFocusBar);
             bool deciding = catchDecisionPanel != null && catchDecisionPanel.activeSelf;
-            return reeling || deciding;
+            return activePhase || deciding;
         }
 
         // -------------------------------------------------------------------------
@@ -415,6 +417,13 @@ namespace StrandedAngler.UI
         {
             CloseAllOverlays();
             if (catchDecisionPanel != null) catchDecisionPanel.SetActive(true);
+            if (catchFishIconImage != null)
+            {
+                Sprite icon = fishDatabase != null ? fishDatabase.GetRepresentativeIcon(species.id) : null;
+                catchFishIconImage.sprite = icon;
+                catchFishIconImage.preserveAspect = true;
+                catchFishIconImage.gameObject.SetActive(icon != null);
+            }
             if (catchTitleText != null)
             {
                 catchTitleText.text = $"{species.commonName} [{species.rarity}] — {record.weightKg:0.00} kg";

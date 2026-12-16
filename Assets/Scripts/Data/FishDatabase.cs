@@ -6,22 +6,46 @@ using UnityEngine;
 namespace StrandedAngler.Data
 {
     /// <summary>
-    /// Central repository for fish species metadata, ecological facts, IUCN status,
-    /// and weighted random spawn probability calculations.
+    /// Central repository for fish species metadata, Indonesian endemic biodiversity facts,
+    /// IUCN status, pixel-art 4-frame swim sprites, and weighted random spawn calculations.
     /// </summary>
     public class FishDatabase : MonoBehaviour
     {
+        [Serializable]
+        public struct SpeciesSpriteEntry
+        {
+            public string speciesId;
+            public Sprite[] swimFrames;
+        }
+
         [Header("JSON Source")]
         [SerializeField] private TextAsset fishDatabaseJson;
 
+        [Header("Pixel-Art 4-Frame Swim Sprites (44 PPU, Point Filter)")]
+        [SerializeField] private SpeciesSpriteEntry[] speciesSprites;
+
         private readonly Dictionary<string, FishSpeciesData> _byId = new Dictionary<string, FishSpeciesData>();
+        private readonly Dictionary<string, Sprite[]> _spritesById = new Dictionary<string, Sprite[]>();
         private readonly List<FishSpeciesData> _allSpecies = new List<FishSpeciesData>();
+
+        // Backward-compatibility map so pre-existing save files resolve seamlessly to the new Indonesian roster
+        private static readonly Dictionary<string, string> LegacyIdAliases = new Dictionary<string, string>
+        {
+            { "fish_autumn_dace", "fish_nila_merah" },
+            { "fish_brook_trout", "fish_gabus_haruan" },
+            { "fish_storm_catfish", "fish_patin_sungai" },
+            { "fish_lantern_pike", "fish_belida_sumatera" },
+            { "fish_snow_sturgeon", "fish_frost_sturgeon" },
+            { "fish_crimson_eel", "fish_arwana_super_red" },
+            { "fish_emerald_coelacanth", "fish_raja_laut_coelacanth" }
+        };
 
         public IReadOnlyList<FishSpeciesData> AllSpecies => _allSpecies;
 
         private void Awake()
         {
             LoadDatabase();
+            RebuildSpriteLookup();
         }
 
         public void LoadDatabase()
@@ -47,9 +71,51 @@ namespace StrandedAngler.Data
             }
         }
 
+        public void RebuildSpriteLookup()
+        {
+            _spritesById.Clear();
+            if (speciesSprites == null) return;
+            for (int i = 0; i < speciesSprites.Length; i++)
+            {
+                string id = speciesSprites[i].speciesId;
+                Sprite[] frames = speciesSprites[i].swimFrames;
+                if (!string.IsNullOrEmpty(id) && frames != null && frames.Length > 0)
+                {
+                    _spritesById[id] = frames;
+                }
+            }
+        }
+
+        public string ResolveCanonicalId(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return id;
+            if (_byId.ContainsKey(id)) return id;
+            return LegacyIdAliases.TryGetValue(id, out string mapped) ? mapped : id;
+        }
+
         public FishSpeciesData GetById(string id)
         {
-            return !string.IsNullOrEmpty(id) && _byId.TryGetValue(id, out FishSpeciesData found) ? found : null;
+            if (string.IsNullOrEmpty(id)) return null;
+            string canonical = ResolveCanonicalId(id);
+            return _byId.TryGetValue(canonical, out FishSpeciesData found) ? found : null;
+        }
+
+        public Sprite[] GetSwimFrames(string id)
+        {
+            if (_spritesById.Count == 0 && speciesSprites != null && speciesSprites.Length > 0)
+            {
+                RebuildSpriteLookup();
+            }
+            string canonical = ResolveCanonicalId(id);
+            return !string.IsNullOrEmpty(canonical) && _spritesById.TryGetValue(canonical, out Sprite[] frames)
+                ? frames
+                : null;
+        }
+
+        public Sprite GetRepresentativeIcon(string id)
+        {
+            Sprite[] frames = GetSwimFrames(id);
+            return frames != null && frames.Length > 0 ? frames[0] : null;
         }
 
         public FishSpeciesData RollSpawn(WeatherType currentWeather, float totalLuckPercent, int ecosystemCorruption)
@@ -59,7 +125,7 @@ namespace StrandedAngler.Data
             float totalWeight = 0f;
             List<(FishSpeciesData species, float weight)> candidates = new List<(FishSpeciesData, float)>();
 
-            float luckBonus = Mathf.Max(0f, totalLuckPercent) / 100f * 2f; // 10% luck = 0.2, 70% luck = 1.4
+            float luckBonus = Mathf.Max(0f, totalLuckPercent) / 100f * 2f;
             float corruptionFactor = Mathf.Clamp01(ecosystemCorruption / 100f);
 
             foreach (FishSpeciesData fish in _allSpecies)
@@ -76,8 +142,7 @@ namespace StrandedAngler.Data
 
                 if (fish.isMutant)
                 {
-                    // Mutant / Secret anomalies appear rarely at low corruption and surge when corruption rises.
-                    baseWeight *= Mathf.Lerp(0.15f, 2.6f, corruptionFactor);
+                    baseWeight *= Mathf.Lerp(0.18f, 2.6f, corruptionFactor);
                 }
 
                 if (fish.ParsedWeather == currentWeather)
@@ -125,8 +190,8 @@ namespace StrandedAngler.Data
                 FishRarity.Rare => 24f,
                 FishRarity.Epic => 10f,
                 FishRarity.Mythical => 4.8f,
-                FishRarity.Secret => 2.2f,
-                FishRarity.Exotic => 1.0f,
+                FishRarity.Secret => 2.4f,
+                FishRarity.Exotic => 1.1f,
                 _ => 10f
             };
         }

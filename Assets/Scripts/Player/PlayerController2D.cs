@@ -44,6 +44,7 @@ namespace StrandedAngler.Player
         [SerializeField] private Sprite[] idleFrames;
         [SerializeField] private Sprite[] walkFrames;
         [SerializeField] private Sprite[] runFrames;
+        [SerializeField] private Sprite[] runTransitionFrames;
         [SerializeField] private Sprite[] crouchFrames;
         [SerializeField] private Sprite[] jumpFrames;
         [SerializeField] private Sprite[] upgradeHealFrames;
@@ -56,8 +57,34 @@ namespace StrandedAngler.Player
         private Rigidbody2D _rb;
         private Func<bool> _uiInputBlockChecker;
 
+        public enum FishingPosePhase
+        {
+            None,
+            CastSwing,
+            CalmWaitingHold,
+            ActiveReeling,
+            LandedDecision
+        }
+
         private Sprite[] _castWhipSubClip;
+        private Sprite[] _waitingHoldSubClip;
         private Sprite[] _reelStruggleSubClip;
+        private FishingPosePhase _fishingPhase = FishingPosePhase.None;
+
+        private enum RunMomentumTransition
+        {
+            None,
+            Start,
+            TurnSkid,
+            StopBrake
+        }
+
+        private Sprite[] _runStartSubClip;
+        private Sprite[] _runTurnSubClip;
+        private Sprite[] _runStopSubClip;
+        private RunMomentumTransition _activeRunTransition = RunMomentumTransition.None;
+        private float _runTransitionTimer;
+        private float _peakRecentRunSpeed;
 
         private float _groundBaselineY = -1.5f;
         private float _moveInputX;
@@ -101,22 +128,47 @@ namespace StrandedAngler.Player
             motionVfx.Initialize(spriteRenderer, _groundBaselineY);
 
             BuildFishingSubClips();
+            BuildRunTransitionSubClips();
+        }
+
+        private void BuildRunTransitionSubClips()
+        {
+            if (runTransitionFrames == null || runTransitionFrames.Length < 8) return;
+
+            _runStartSubClip = new Sprite[2];
+            _runTurnSubClip = new Sprite[3];
+            _runStopSubClip = new Sprite[3];
+            Array.Copy(runTransitionFrames, 0, _runStartSubClip, 0, 2);
+            Array.Copy(runTransitionFrames, 2, _runTurnSubClip, 0, 3);
+            Array.Copy(runTransitionFrames, 5, _runStopSubClip, 0, 3);
         }
 
         private void BuildFishingSubClips()
         {
             if (fishCastReelFrames == null || fishCastReelFrames.Length == 0) return;
 
-            if (fishCastReelFrames.Length >= 8)
+            if (fishCastReelFrames.Length >= 12)
             {
                 _castWhipSubClip = new Sprite[4];
+                _waitingHoldSubClip = new Sprite[4];
                 _reelStruggleSubClip = new Sprite[4];
                 Array.Copy(fishCastReelFrames, 0, _castWhipSubClip, 0, 4);
+                Array.Copy(fishCastReelFrames, 4, _waitingHoldSubClip, 0, 4);
+                Array.Copy(fishCastReelFrames, 8, _reelStruggleSubClip, 0, 4);
+            }
+            else if (fishCastReelFrames.Length >= 8)
+            {
+                _castWhipSubClip = new Sprite[4];
+                _waitingHoldSubClip = new Sprite[4];
+                _reelStruggleSubClip = new Sprite[4];
+                Array.Copy(fishCastReelFrames, 0, _castWhipSubClip, 0, 4);
+                Array.Copy(fishCastReelFrames, 4, _waitingHoldSubClip, 0, 4);
                 Array.Copy(fishCastReelFrames, 4, _reelStruggleSubClip, 0, 4);
             }
             else
             {
                 _castWhipSubClip = fishCastReelFrames;
+                _waitingHoldSubClip = fishCastReelFrames;
                 _reelStruggleSubClip = fishCastReelFrames;
             }
         }
@@ -173,9 +225,16 @@ namespace StrandedAngler.Player
                     if (_fishingCastTimer > 0f)
                     {
                         _fishingCastTimer -= dt;
-                        if (_fishingCastTimer <= 0f && _reelStruggleSubClip != null && _reelStruggleSubClip.Length > 0)
+                        if (_fishingCastTimer <= 0f)
                         {
-                            pixelAnimator?.Play(_reelStruggleSubClip, 10f, true);
+                            if (_fishingPhase == FishingPosePhase.ActiveReeling && _reelStruggleSubClip != null && _reelStruggleSubClip.Length > 0)
+                            {
+                                pixelAnimator?.Play(_reelStruggleSubClip, 11.5f, true);
+                            }
+                            else if (_waitingHoldSubClip != null && _waitingHoldSubClip.Length > 0)
+                            {
+                                pixelAnimator?.Play(_waitingHoldSubClip, 6.5f, true);
+                            }
                         }
                     }
                 }
@@ -215,6 +274,8 @@ namespace StrandedAngler.Player
                 _isHopping = true;
                 _isCrouching = false;
                 _upgradeAuraTimer = 0f;
+                _activeRunTransition = RunMomentumTransition.None;
+                _runTransitionTimer = 0f;
                 _hopVelocityY = hopInitialVelocity;
                 motionVfx?.SpawnDustBurst(new Vector3(transform.position.x, _groundBaselineY, 0f), _facingRight ? -0.6f : 0.6f, 3);
             }
@@ -229,14 +290,76 @@ namespace StrandedAngler.Player
             _isCrouching = _upgradeAuraTimer <= 0f && crouchHeld;
             _isRunning = Mathf.Abs(_moveInputX) > 0.01f && kb.leftShiftKey.isPressed;
 
-            // Sprint start & sharp turn dust puffs
-            if (_isRunning && !_wasRunning && !_isHopping)
+            if (_isRunning)
             {
-                motionVfx?.SpawnDustBurst(new Vector3(transform.position.x, _groundBaselineY, 0f), -_moveInputX, 3);
+                _peakRecentRunSpeed = Mathf.Max(_peakRecentRunSpeed, Mathf.Abs(_smoothedVelX));
             }
-            else if (_isRunning && !_isHopping && Mathf.Abs(_smoothedVelX) > 3.2f && Mathf.Sign(_moveInputX) != Mathf.Sign(_smoothedVelX))
+            else if (Mathf.Abs(_smoothedVelX) < 0.6f)
+            {
+                _peakRecentRunSpeed = 0f;
+            }
+
+            if (_runStartSubClip == null && runTransitionFrames != null && runTransitionFrames.Length >= 8)
+            {
+                BuildRunTransitionSubClips();
+            }
+
+            if (_runTransitionTimer > 0f)
+            {
+                _runTransitionTimer -= dt;
+                if (_runTransitionTimer <= 0f)
+                {
+                    _runTransitionTimer = 0f;
+                    _activeRunTransition = RunMomentumTransition.None;
+                }
+            }
+
+            // Cancel brake-stop immediately if player resumes moving or crouches (zero input lag)
+            if (_activeRunTransition == RunMomentumTransition.StopBrake && (Mathf.Abs(_moveInputX) > 0.01f || _isCrouching))
+            {
+                _activeRunTransition = RunMomentumTransition.None;
+                _runTransitionTimer = 0f;
+            }
+
+            // Sprint Start, Skid Turn, & Brake Stop momentum transitions + dust puffs
+            bool sharpSprintReversal = _isRunning && !_isHopping &&
+                                       Mathf.Abs(_smoothedVelX) > 3.4f &&
+                                       Mathf.Sign(_moveInputX) != Mathf.Sign(_smoothedVelX);
+
+            if (sharpSprintReversal && _activeRunTransition != RunMomentumTransition.TurnSkid)
             {
                 motionVfx?.SpawnDustBurst(new Vector3(transform.position.x, _groundBaselineY, 0f), Mathf.Sign(_smoothedVelX), 4);
+                if (_runTurnSubClip != null && _runTurnSubClip.Length > 0)
+                {
+                    _activeRunTransition = RunMomentumTransition.TurnSkid;
+                    _runTransitionTimer = 0.15f;
+                    pixelAnimator?.Play(_runTurnSubClip, 20f, false, true);
+                }
+            }
+            else if (_isRunning && !_wasRunning && !_isHopping && _activeRunTransition != RunMomentumTransition.TurnSkid)
+            {
+                motionVfx?.SpawnDustBurst(new Vector3(transform.position.x, _groundBaselineY, 0f), -_moveInputX, 3);
+                if (_runStartSubClip != null && _runStartSubClip.Length > 0)
+                {
+                    _activeRunTransition = RunMomentumTransition.Start;
+                    _runTransitionTimer = 0.10f;
+                    pixelAnimator?.Play(_runStartSubClip, 20f, false, true);
+                }
+            }
+            else if (!_isRunning && !_isHopping && !_isCrouching &&
+                     Mathf.Abs(_moveInputX) < 0.01f &&
+                     _peakRecentRunSpeed >= runSpeed * 0.70f &&
+                     Mathf.Abs(_smoothedVelX) > 2.3f &&
+                     _activeRunTransition != RunMomentumTransition.StopBrake)
+            {
+                _peakRecentRunSpeed = 0f;
+                motionVfx?.SpawnDustBurst(new Vector3(transform.position.x, _groundBaselineY, 0f), Mathf.Sign(_smoothedVelX) * 0.8f, 2);
+                if (_runStopSubClip != null && _runStopSubClip.Length > 0)
+                {
+                    _activeRunTransition = RunMomentumTransition.StopBrake;
+                    _runTransitionTimer = 0.14f;
+                    pixelAnimator?.Play(_runStopSubClip, 21.5f, false, true);
+                }
             }
 
             if (_isRunning && !_isHopping)
@@ -250,8 +373,13 @@ namespace StrandedAngler.Player
             }
             _wasRunning = _isRunning;
 
-            if (_moveInputX > 0.01f) SetFacing(true);
-            else if (_moveInputX < -0.01f) SetFacing(false);
+            // During the initial 0.05s heel-plant frame of TurnSkid, keep sliding orientation before snapping pivot!
+            bool holdSkidFacing = _activeRunTransition == RunMomentumTransition.TurnSkid && _runTransitionTimer > 0.10f;
+            if (!holdSkidFacing)
+            {
+                if (_moveInputX > 0.01f) SetFacing(true);
+                else if (_moveInputX < -0.01f) SetFacing(false);
+            }
 
             UpdateHopArc(dt);
             UpdateLocomotionAnimation(Mathf.Abs(_moveInputX), _isRunning, _isCrouching);
@@ -328,8 +456,17 @@ namespace StrandedAngler.Player
 
         public void SetFishingLock(bool locked, bool facePierRight = true)
         {
+            SetFishingPosePhase(locked ? FishingPosePhase.CastSwing : FishingPosePhase.None, facePierRight);
+        }
+
+        public void SetFishingPosePhase(FishingPosePhase phase, bool facePierRight = true)
+        {
+            _fishingPhase = phase;
+            bool locked = phase != FishingPosePhase.None;
             _movementLocked = locked;
-            _isFishingPose = locked;
+            _isFishingPose = phase == FishingPosePhase.CastSwing ||
+                             phase == FishingPosePhase.CalmWaitingHold ||
+                             phase == FishingPosePhase.ActiveReeling;
             _smoothedVelX = 0f;
             _isCrouching = false;
             _upgradeAuraTimer = 0f;
@@ -345,20 +482,45 @@ namespace StrandedAngler.Player
                 motionVfx?.SetGroundAndLift(_groundBaselineY, 0f);
             }
 
-            if (locked)
-            {
-                SetFacing(facePierRight);
-                if (_castWhipSubClip == null) BuildFishingSubClips();
-                if (pixelAnimator != null && _castWhipSubClip != null && _castWhipSubClip.Length > 0)
-                {
-                    _fishingCastTimer = 0.34f; // 4 frames @ ~12 FPS -> transitions into Reeling Loop
-                    pixelAnimator.Play(_castWhipSubClip, 12f, false, true);
-                }
-            }
-            else
+            if (!locked)
             {
                 _fishingCastTimer = 0f;
                 UpdateLocomotionAnimation(0f, false, false);
+                return;
+            }
+
+            SetFacing(facePierRight);
+            if (_castWhipSubClip == null) BuildFishingSubClips();
+
+            switch (phase)
+            {
+                case FishingPosePhase.CastSwing:
+                    if (pixelAnimator != null && _castWhipSubClip != null && _castWhipSubClip.Length > 0)
+                    {
+                        _fishingCastTimer = 0.36f; // 4 frames @ ~11 FPS -> settles into CalmWaitingHold
+                        pixelAnimator.Play(_castWhipSubClip, 11f, false, true);
+                    }
+                    break;
+
+                case FishingPosePhase.CalmWaitingHold:
+                    if (_fishingCastTimer <= 0f && pixelAnimator != null && _waitingHoldSubClip != null && _waitingHoldSubClip.Length > 0)
+                    {
+                        pixelAnimator.Play(_waitingHoldSubClip, 6.5f, true);
+                    }
+                    break;
+
+                case FishingPosePhase.ActiveReeling:
+                    _fishingCastTimer = 0f;
+                    if (pixelAnimator != null && _reelStruggleSubClip != null && _reelStruggleSubClip.Length > 0)
+                    {
+                        pixelAnimator.Play(_reelStruggleSubClip, 11.5f, true);
+                    }
+                    break;
+
+                case FishingPosePhase.LandedDecision:
+                    _fishingCastTimer = 0f;
+                    UpdateLocomotionAnimation(0f, false, false);
+                    break;
             }
         }
 
@@ -398,15 +560,26 @@ namespace StrandedAngler.Player
             // Priority 3: Cozy Crouch
             if (crouching && crouchFrames != null && crouchFrames.Length > 0)
             {
+                _activeRunTransition = RunMomentumTransition.None;
+                _runTransitionTimer = 0f;
                 pixelAnimator.Play(crouchFrames, 7f, true);
                 return;
             }
 
-            // Priority 4: Run / Walk / Idle
+            // Priority 3.5: Short Sprint Momentum Transitions (RunStart / SkidTurn / BrakeStop)
+            if (_runTransitionTimer > 0f && _activeRunTransition != RunMomentumTransition.None)
+            {
+                return;
+            }
+
+            // Priority 4: Velocity-Modulated 12-Frame Fluid Run (~19 FPS) / Walk / Idle
             bool moving = inputMag > 0.01f || Mathf.Abs(_smoothedVelX) > 0.35f;
             if (moving && running && runFrames != null && runFrames.Length > 0)
             {
-                pixelAnimator.Play(runFrames, 14f, true);
+                float speedRatio = Mathf.Clamp(Mathf.Abs(_smoothedVelX) / Mathf.Max(0.1f, runSpeed), 0.74f, 1.06f);
+                float dynamicRunFps = 19f * speedRatio;
+                pixelAnimator.Play(runFrames, dynamicRunFps, true);
+                pixelAnimator.SetSpeed(dynamicRunFps);
             }
             else if (moving && walkFrames != null && walkFrames.Length > 0)
             {

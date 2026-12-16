@@ -1,7 +1,37 @@
 fileFormatVersion: 2
-guid: 6095132d2405b1b4daa1f6d04194c4b3
+guid: 044fda2c3bb8dc24da035b513c624905
 TextureImporter:
-  internalIDToNameTable: []
+  internalIDToNameTable:
+  - first:
+      213: -6483882070802979941
+    second: FX_WaterSplashRipple_6f_0
+  - first:
+      213: -904102560202514033
+    second: FX_WaterSplashRipple_6f_1
+  - first:
+      213: -6043101086431159556
+    second: FX_WaterSplashRipple_6f_2
+  - first:
+      213: 5150504074067308955
+    second: FX_WaterSplashRipple_6f_3
+  - first:
+      213: 5417009610624016882
+    second: FX_WaterSplashRipple_6f_4
+  - first:
+      213: -5648531487302977526
+    second: FX_WaterSplashRipple_6f_5
+  - first:
+      213: 539605310298783243
+    second: FX_WaterSplashRipple_6f_6
+  - first:
+      213: -4462621652427931208
+    second: FX_WaterSplashRipple_6f_7
+  - first:
+      213: 8595167165474250960
+    second: FX_WaterSplashRipple_6f_8
+  - first:
+      213: 8258365551975236779
+    second: FX_WaterSplashRipple_6f_9
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -112,177 +142,133 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Player_FishCastReel_8f_128x128_0
+      name: FX_WaterSplashRipple_6f_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 128
-        height: 128
-      alignment: 7
-      pivot: {x: 0.5, y: 0}
+        width: 96
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.265}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 531033fe82f554c47b6ea4c4c32a09e3
-      internalID: -172509735
+      spriteID: e15d7273d0f95594692722d28a4f7e63
+      internalID: -6483882070802979941
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Player_FishCastReel_8f_128x128_1
+      name: FX_WaterSplashRipple_6f_1
       rect:
         serializedVersion: 2
-        x: 128
+        x: 96
         y: 0
-        width: 128
-        height: 128
-      alignment: 7
-      pivot: {x: 0.5, y: 0}
+        width: 96
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.265}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 376e3735141ffd342bb1a26b7ff2eed7
-      internalID: 260751245
+      spriteID: fbc89e9f44201db4fbfc3fdd07f310c9
+      internalID: -904102560202514033
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Player_FishCastReel_8f_128x128_2
+      name: FX_WaterSplashRipple_6f_2
       rect:
         serializedVersion: 2
-        x: 256
+        x: 192
         y: 0
-        width: 128
-        height: 128
-      alignment: 7
-      pivot: {x: 0.5, y: 0}
+        width: 96
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.265}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 2a688702ffdbcde42aaa39e2daf32895
-      internalID: -722922988
+      spriteID: 89620f5282c83b5488e97849b9c355b3
+      internalID: -6043101086431159556
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Player_FishCastReel_8f_128x128_3
+      name: FX_WaterSplashRipple_6f_3
+      rect:
+        serializedVersion: 2
+        x: 288
+        y: 0
+        width: 96
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.265}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5022a77d192fd6c4d81e769c0e47c4e0
+      internalID: 5150504074067308955
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FX_WaterSplashRipple_6f_4
       rect:
         serializedVersion: 2
         x: 384
         y: 0
-        width: 128
-        height: 128
-      alignment: 7
-      pivot: {x: 0.5, y: 0}
+        width: 96
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.265}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 4799d3e5b43f11647894e9fe064d386b
-      internalID: 1919249714
+      spriteID: 9268bdc4d6ddbb04fae180708892ea2f
+      internalID: 5417009610624016882
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Player_FishCastReel_8f_128x128_4
+      name: FX_WaterSplashRipple_6f_5
       rect:
         serializedVersion: 2
-        x: 512
+        x: 480
         y: 0
-        width: 128
-        height: 128
-      alignment: 7
-      pivot: {x: 0.5, y: 0}
+        width: 96
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.265}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 659ed5d59b6df5040aac76667ebe4296
-      internalID: 1512507769
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Player_FishCastReel_8f_128x128_5
-      rect:
-        serializedVersion: 2
-        x: 640
-        y: 0
-        width: 128
-        height: 128
-      alignment: 7
-      pivot: {x: 0.5, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: b57182227a2dbc847bf5ea4792010cca
-      internalID: 337387232
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Player_FishCastReel_8f_128x128_6
-      rect:
-        serializedVersion: 2
-        x: 768
-        y: 0
-        width: 128
-        height: 128
-      alignment: 7
-      pivot: {x: 0.5, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 28b907bb5df6d3049896c45527f158af
-      internalID: 806462436
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Player_FishCastReel_8f_128x128_7
-      rect:
-        serializedVersion: 2
-        x: 896
-        y: 0
-        width: 128
-        height: 128
-      alignment: 7
-      pivot: {x: 0.5, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: e010161e6072b984091700c2bd9b625a
-      internalID: -192404642
+      spriteID: 4131bfcebee0d644ea19d72ecb3d6060
+      internalID: -5648531487302977526
       vertices: []
       indices: 
       edges: []
@@ -291,7 +277,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 639ea2e88844b184f877d80e83da6d04
+    spriteID: f1689eb4c436f164b87eb7946305a25c
     internalID: 0
     vertices: []
     indices: 
@@ -301,14 +287,12 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Player_FishCastReel_8f_128x128_0: -172509735
-      Player_FishCastReel_8f_128x128_1: 260751245
-      Player_FishCastReel_8f_128x128_2: -722922988
-      Player_FishCastReel_8f_128x128_3: 1919249714
-      Player_FishCastReel_8f_128x128_4: 1512507769
-      Player_FishCastReel_8f_128x128_5: 337387232
-      Player_FishCastReel_8f_128x128_6: 806462436
-      Player_FishCastReel_8f_128x128_7: -192404642
+      FX_WaterSplashRipple_6f_0: -6483882070802979941
+      FX_WaterSplashRipple_6f_1: -904102560202514033
+      FX_WaterSplashRipple_6f_2: -6043101086431159556
+      FX_WaterSplashRipple_6f_3: 5150504074067308955
+      FX_WaterSplashRipple_6f_4: 5417009610624016882
+      FX_WaterSplashRipple_6f_5: -5648531487302977526
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

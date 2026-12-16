@@ -7,18 +7,23 @@ using StrandedAngler.Data;
 namespace StrandedAngler.Fishing
 {
     /// <summary>
-    /// Cozy Fisch-inspired horizontal Focus Bar minigame controller.
-    /// Hold Space or Left Mouse Button to push the focus slider right; release to drift left.
-    /// Designed to train focus without stressful stamina bars or harsh equipment loss.
+    /// Cozy 4-phase fishing minigame controller:
+    ///   1. CastingArc     — parabolic bobber launch from rod tip into the lake water
+    ///   2. WaitingForBite — gentle floating + 1-2 subtle nibble dips to train player focus
+    ///   3. BiteAlert      — "!" strike window (~1.15s): press Space/Click for Perfect Hook (+35% start),
+    ///                       or gently auto-hook at standard 20% progress if missed (cozy, non-punishing)
+    ///   4. ReelingFocusBar — Fisch-inspired horizontal Focus Bar struggle
     /// </summary>
     public class FishingMinigameController : MonoBehaviour
     {
         public enum FishingState
         {
-            Idle,
-            WaitingForBite,
-            ReelingFocusBar,
-            DecisionPrompt
+            Idle = 0,
+            CastingArc = 1,
+            WaitingForBite = 2,
+            BiteAlert = 3,
+            ReelingFocusBar = 4,
+            DecisionPrompt = 5
         }
 
         [Header("Focus Bar Physics")]
@@ -28,15 +33,21 @@ namespace StrandedAngler.Fishing
         [SerializeField] private float catchFillRate = 0.24f;
         [SerializeField] private float cozyDrainRate = 0.09f;
 
-        [Header("Bite Timing")]
-        [SerializeField] private float minBiteWait = 1.4f;
-        [SerializeField] private float maxBiteWait = 3.2f;
+        [Header("4-Phase Cast, Nibble & Bite Hook Timing")]
+        [SerializeField] private float castArcDuration = 0.38f;
+        [SerializeField] private float minBiteWait = 1.8f;
+        [SerializeField] private float maxBiteWait = 3.5f;
+        [SerializeField] private float biteHookWindow = 1.15f;
+        [SerializeField] private float perfectHookStartProgress = 0.35f;
+        [SerializeField] private float cozyFallbackStartProgress = 0.20f;
 
-        [Header("State Events")]
+        [Header("State & VFX Events")]
         public UnityEvent<FishingState> onStateChanged;
         public UnityEvent<float, float, float, float> onBarUpdated; // barCenter, barWidth, fishPos, catchProgress
         public UnityEvent<FishSpeciesData, CaughtFishRecord> onFishHookedCompleted;
         public UnityEvent<string> onStatusMessage;
+        public UnityEvent onBobberNibble;
+        public UnityEvent<bool> onBiteHookResolved; // true = Perfect Hook, false = Cozy Auto-Hook
 
         private FishingState _state = FishingState.Idle;
         private FishSpeciesData _activeSpecies;
@@ -51,10 +62,14 @@ namespace StrandedAngler.Fishing
         private float _catchProgress;
         private int _rodTier = 1;
 
-        private Coroutine _waitBiteRoutine;
+        private float _biteWindowTimer;
+        private float _biteInputGraceTimer;
+        private Coroutine _fishingSequenceRoutine;
 
         public FishingState CurrentState => _state;
         public bool IsBusy => _state != FishingState.Idle;
+        public float CastArcDuration => castArcDuration;
+        public float CurrentFishPos01 => _fishPos;
 
         /// <param name="barWidth01">Total focus bar width as 0-1 fraction (rod width + angler focus bonus).</param>
         public void ConfigureStats(float barWidth01, int rodTier)
@@ -69,20 +84,35 @@ namespace StrandedAngler.Fishing
 
             _activeSpecies = rolledSpecies;
             _pendingCatch = generatedRecord;
-            SetState(FishingState.WaitingForBite);
-            onStatusMessage?.Invoke("Line cast... watch the ripples.");
+            SetState(FishingState.CastingArc);
+            onStatusMessage?.Invoke("Casting line out into the lake...");
 
-            if (_waitBiteRoutine != null) StopCoroutine(_waitBiteRoutine);
-            _waitBiteRoutine = StartCoroutine(WaitForBiteCoroutine());
+            if (_fishingSequenceRoutine != null) StopCoroutine(_fishingSequenceRoutine);
+            _fishingSequenceRoutine = StartCoroutine(CastAndWaitForBiteCoroutine());
         }
 
         public void CancelFishing()
         {
-            if (_waitBiteRoutine != null) StopCoroutine(_waitBiteRoutine);
+            if (_fishingSequenceRoutine != null)
+            {
+                StopCoroutine(_fishingSequenceRoutine);
+                _fishingSequenceRoutine = null;
+            }
             _activeSpecies = null;
             _pendingCatch = null;
             SetState(FishingState.Idle);
             onStatusMessage?.Invoke("Reeled line back in.");
+        }
+
+        /// <summary>
+        /// Called when the player reacts to the "!" Bite Alert with Space, Left Click, or [E].
+        /// Grants the +35% Perfect Hook starting progress bonus!
+        /// </summary>
+        public bool ConfirmBiteHook()
+        {
+            if (_state != FishingState.BiteAlert || _activeSpecies == null) return false;
+            BeginReelingMinigame(perfectHook: true);
+            return true;
         }
 
         public void ResolveCatchDecision()
@@ -93,30 +123,93 @@ namespace StrandedAngler.Fishing
             SetState(FishingState.Idle);
         }
 
-        private IEnumerator WaitForBiteCoroutine()
+        private IEnumerator CastAndWaitForBiteCoroutine()
         {
-            float wait = Random.Range(minBiteWait, maxBiteWait);
-            yield return new WaitForSeconds(wait);
+            // Phase 1: Parabolic Bobber Flight into the Lake
+            yield return new WaitForSeconds(Mathf.Max(0.15f, castArcDuration));
+
+            // Phase 2: Floating on ripples with 1-2 subtle focus-training nibbles
+            SetState(FishingState.WaitingForBite);
+            onStatusMessage?.Invoke("Bobber floating... watch closely for the '!' strike!");
+
+            float totalWait = Random.Range(minBiteWait, maxBiteWait);
+            int nibbleCount = totalWait >= 2.5f ? Random.Range(1, 3) : 1;
+            float segment = totalWait / (nibbleCount + 1);
+
+            for (int i = 0; i < nibbleCount; i++)
+            {
+                yield return new WaitForSeconds(segment * Random.Range(0.82f, 1.12f));
+                if (_state != FishingState.WaitingForBite) yield break;
+
+                onBobberNibble?.Invoke();
+                onStatusMessage?.Invoke("A faint nibble ripples the bobber... stay ready!");
+            }
+
+            yield return new WaitForSeconds(Mathf.Max(0.45f, segment * 0.95f));
+            if (_state != FishingState.WaitingForBite) yield break;
+
+            // Phase 3: Bite Strike & "!" Cozy Hook Reaction Window
+            _biteWindowTimer = Mathf.Max(0.5f, biteHookWindow);
+            _biteInputGraceTimer = 0.06f;
+            SetState(FishingState.BiteAlert);
+            onStatusMessage?.Invoke("BITE [!] — Press SPACE or CLICK now for a Perfect Hook (+35%)!");
+            _fishingSequenceRoutine = null;
+        }
+
+        private void BeginReelingMinigame(bool perfectHook)
+        {
+            if (_fishingSequenceRoutine != null)
+            {
+                StopCoroutine(_fishingSequenceRoutine);
+                _fishingSequenceRoutine = null;
+            }
 
             _barCenter = 0.5f;
             _barVelocity = 0f;
-            _fishPos = Random.Range(0.3f, 0.7f);
+            _fishPos = Random.Range(0.32f, 0.68f);
             _fishTargetPos = Random.Range(0.15f, 0.85f);
             _fishRetargetTimer = 0.4f;
-            _catchProgress = 0.25f;
+            _catchProgress = perfectHook ? perfectHookStartProgress : cozyFallbackStartProgress;
 
+            onBiteHookResolved?.Invoke(perfectHook);
             SetState(FishingState.ReelingFocusBar);
-            onStatusMessage?.Invoke($"Bite! Hold SPACE or Click to stay focused on {_activeSpecies.commonName}!");
+            onBarUpdated?.Invoke(_barCenter, _barWidth, _fishPos, _catchProgress);
+
+            string hookPrefix = perfectHook ? "PERFECT HOOK (+35%)!" : "Hooked!";
+            onStatusMessage?.Invoke($"{hookPrefix} Hold SPACE or Click to stay focused on {_activeSpecies.commonName}!");
         }
 
         private void Update()
         {
+            float dt = Time.deltaTime;
+
+            // Phase 3: Cozy Bite Alert Window
+            if (_state == FishingState.BiteAlert && _activeSpecies != null)
+            {
+                if (_biteInputGraceTimer > 0f)
+                {
+                    _biteInputGraceTimer -= dt;
+                }
+                else if (WasHookStrikeTriggeredThisFrame())
+                {
+                    BeginReelingMinigame(perfectHook: true);
+                    return;
+                }
+
+                _biteWindowTimer -= dt;
+                if (_biteWindowTimer <= 0f)
+                {
+                    // Cozy non-punishing transition if player didn't react in time
+                    BeginReelingMinigame(perfectHook: false);
+                }
+                return;
+            }
+
+            // Phase 4: Reeling Focus Bar Minigame
             if (_state != FishingState.ReelingFocusBar || _activeSpecies == null) return;
 
-            float dt = Time.deltaTime;
             bool holdingInput = IsFocusInputHeld();
 
-            // Horizontal slider momentum
             _barVelocity += (holdingInput ? pushAcceleration : -driftGravity) * dt;
             _barVelocity = Mathf.Clamp(_barVelocity, -maxBarVelocity, maxBarVelocity);
             _barCenter += _barVelocity * dt;
@@ -133,7 +226,6 @@ namespace StrandedAngler.Fishing
                 _barVelocity = -Mathf.Abs(_barVelocity) * 0.25f;
             }
 
-            // Fish target horizontal darting tailored by rarity difficulty
             float damp = Mathf.Max(0.45f, 1f - (_rodTier - 1) * 0.1f);
             float effectiveDiff = Mathf.Clamp01(_activeSpecies.difficulty * damp);
             _fishRetargetTimer -= dt;
@@ -146,7 +238,6 @@ namespace StrandedAngler.Fishing
             float fishSpeed = Mathf.Lerp(0.28f, 0.92f, effectiveDiff);
             _fishPos = Mathf.MoveTowards(_fishPos, _fishTargetPos, fishSpeed * dt);
 
-            // Cozy progressive capture meter
             bool insideFocus = Mathf.Abs(_fishPos - _barCenter) <= halfW;
             _catchProgress += (insideFocus ? catchFillRate : -cozyDrainRate) * dt;
             _catchProgress = Mathf.Clamp01(_catchProgress);
@@ -163,6 +254,13 @@ namespace StrandedAngler.Fishing
                 onStatusMessage?.Invoke("The fish slipped off gently—cast again anytime!");
                 CancelFishing();
             }
+        }
+
+        private static bool WasHookStrikeTriggeredThisFrame()
+        {
+            bool key = Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame;
+            bool mouse = Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
+            return key || mouse;
         }
 
         private static bool IsFocusInputHeld()

@@ -51,6 +51,8 @@ namespace StrandedAngler.World
         private Camera _cam;
         private PanoramaThemeMode _lastAppliedTheme = (PanoramaThemeMode)(-1);
 
+        public PanoramaThemeMode CurrentAppliedTheme => _lastAppliedTheme;
+
         private void Awake()
         {
             CacheReferences();
@@ -200,8 +202,8 @@ namespace StrandedAngler.World
                     camBg = new Color(0.56f, 0.56f, 0.68f, 1f);
                     farA = new Color(0.68f, 0.58f, 0.54f, 1f);  farB = new Color(0.80f, 0.68f, 0.58f, 1f);
                     midA = new Color(0.82f, 0.72f, 0.62f, 1f);  midB = new Color(0.95f, 0.84f, 0.72f, 1f);
-                    nearA = new Color(0.95f, 0.88f, 0.80f, 1f); nearB = new Color(1.00f, 0.95f, 0.88f, 1f);
-                    foreA = new Color(0.24f, 0.18f, 0.16f, 1f); foreB = new Color(0.32f, 0.24f, 0.20f, 1f);
+                    nearA = new Color(0.96f, 0.90f, 0.84f, 1f); nearB = new Color(1.00f, 0.97f, 0.92f, 1f);
+                    foreA = new Color(0.82f, 0.78f, 0.72f, 1f); foreB = new Color(0.92f, 0.88f, 0.82f, 1f);
                     fogColor = new Color(0.96f, 0.84f, 0.68f, 0.10f);
                     break;
 
@@ -210,25 +212,25 @@ namespace StrandedAngler.World
                     farA = new Color(0.74f, 0.82f, 0.88f, 1f);  farB = new Color(0.84f, 0.90f, 0.94f, 1f);
                     midA = new Color(0.84f, 0.90f, 0.94f, 1f);  midB = new Color(0.94f, 0.97f, 1.00f, 1f);
                     nearA = new Color(0.92f, 0.96f, 1.00f, 1f); nearB = new Color(1.00f, 1.00f, 1.00f, 1f);
-                    foreA = new Color(0.32f, 0.40f, 0.48f, 1f); foreB = new Color(0.42f, 0.50f, 0.58f, 1f);
+                    foreA = new Color(0.82f, 0.88f, 0.95f, 1f); foreB = new Color(0.92f, 0.96f, 1.00f, 1f);
                     fogColor = new Color(0.90f, 0.95f, 0.99f, 0.14f);
                     break;
 
                 case PanoramaThemeMode.Rainstorm:
                     camBg = new Color(0.24f, 0.29f, 0.34f, 1f);
                     farA = new Color(0.36f, 0.44f, 0.50f, 1f);  farB = new Color(0.46f, 0.54f, 0.60f, 1f);
-                    midA = new Color(0.52f, 0.60f, 0.64f, 1f);  midB = new Color(0.64f, 0.72f, 0.76f, 1f);
-                    nearA = new Color(0.74f, 0.80f, 0.84f, 1f); nearB = new Color(0.84f, 0.88f, 0.90f, 1f);
-                    foreA = new Color(0.14f, 0.18f, 0.22f, 1f); foreB = new Color(0.20f, 0.24f, 0.28f, 1f);
+                    midA = new Color(0.54f, 0.62f, 0.68f, 1f);  midB = new Color(0.66f, 0.74f, 0.80f, 1f);
+                    nearA = new Color(0.76f, 0.82f, 0.88f, 1f); nearB = new Color(0.86f, 0.90f, 0.94f, 1f);
+                    foreA = new Color(0.64f, 0.72f, 0.80f, 1f); foreB = new Color(0.74f, 0.82f, 0.88f, 1f);
                     fogColor = new Color(0.66f, 0.74f, 0.80f, 0.14f);
                     break;
 
                 case PanoramaThemeMode.CreepyMoonlit:
                     camBg = new Color(0.05f, 0.06f, 0.11f, 1f);
-                    farA = new Color(0.17f, 0.23f, 0.36f, 1f);  farB = new Color(0.24f, 0.31f, 0.44f, 1f);
-                    midA = new Color(0.34f, 0.40f, 0.52f, 1f);  midB = new Color(0.46f, 0.52f, 0.64f, 1f);
-                    nearA = new Color(0.64f, 0.70f, 0.80f, 1f); nearB = new Color(0.76f, 0.82f, 0.90f, 1f);
-                    foreA = new Color(0.06f, 0.08f, 0.15f, 1f); foreB = new Color(0.10f, 0.13f, 0.22f, 1f);
+                    farA = new Color(0.20f, 0.26f, 0.40f, 1f);  farB = new Color(0.28f, 0.35f, 0.48f, 1f);
+                    midA = new Color(0.38f, 0.44f, 0.58f, 1f);  midB = new Color(0.50f, 0.56f, 0.70f, 1f);
+                    nearA = new Color(0.66f, 0.72f, 0.84f, 1f); nearB = new Color(0.78f, 0.84f, 0.92f, 1f);
+                    foreA = new Color(0.52f, 0.58f, 0.72f, 1f); foreB = new Color(0.62f, 0.68f, 0.82f, 1f);
                     fogColor = new Color(0.58f, 0.70f, 0.84f, 0.13f);
                     break;
 
@@ -236,8 +238,8 @@ namespace StrandedAngler.World
                     camBg = new Color(0.66f, 0.78f, 0.85f, 1f);
                     farA = new Color(0.58f, 0.72f, 0.76f, 1f);  farB = new Color(0.70f, 0.82f, 0.84f, 1f);
                     midA = new Color(0.78f, 0.86f, 0.84f, 1f);  midB = new Color(0.90f, 0.95f, 0.92f, 1f);
-                    nearA = new Color(0.92f, 0.96f, 0.94f, 1f); nearB = new Color(1.00f, 1.00f, 1.00f, 1f);
-                    foreA = new Color(0.22f, 0.28f, 0.26f, 1f); foreB = new Color(0.30f, 0.36f, 0.34f, 1f);
+                    nearA = new Color(0.94f, 0.98f, 0.96f, 1f); nearB = new Color(1.00f, 1.00f, 1.00f, 1f);
+                    foreA = new Color(0.82f, 0.90f, 0.86f, 1f); foreB = new Color(0.92f, 0.97f, 0.94f, 1f);
                     fogColor = new Color(0.86f, 0.93f, 0.96f, 0.09f);
                     break;
             }
