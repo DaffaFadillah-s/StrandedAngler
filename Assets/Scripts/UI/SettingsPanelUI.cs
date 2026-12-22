@@ -21,6 +21,7 @@ namespace StrandedAngler.UI
         [SerializeField] private GameController gameController;
         [SerializeField] private DayWeatherFSM dayWeatherFsm;
         [SerializeField] private GameObject fogParallaxRoot;
+        [SerializeField] private GameHUDController hudController;
 
         [Header("UI Controls")]
         [SerializeField] private Slider volumeSlider;
@@ -30,6 +31,7 @@ namespace StrandedAngler.UI
         [SerializeField] private Image resetSaveButtonBg;
         [SerializeField] private TMP_Text resetSaveBtnLabel;
         [SerializeField] private TMP_Text settingsStatusText;
+        [SerializeField] private Button backToDashboardButton;
 
         private bool _atmosphereOn = true;
         private bool _autoDayOn = true;
@@ -41,6 +43,9 @@ namespace StrandedAngler.UI
 
         private void Start()
         {
+            if (hudController == null) hudController = FindAnyObjectByType<GameHUDController>();
+            EnsureBackToDashboardButton();
+
             float vol = PlayerPrefs.GetFloat(PrefMasterVol, 0.85f);
             _atmosphereOn = PlayerPrefs.GetInt(PrefAtmosphereFx, 1) == 1;
             _autoDayOn = PlayerPrefs.GetInt(PrefAutoDay, 1) == 1;
@@ -69,9 +74,77 @@ namespace StrandedAngler.UI
 
         public void OnPanelOpened()
         {
+            EnsureBackToDashboardButton();
             DisarmReset();
             if (settingsStatusText != null)
                 settingsStatusText.text = "Adjust audio, atmosphere, or reset test progress safely.";
+        }
+
+        public void OnClickBackToDashboard()
+        {
+            if (hudController == null) hudController = FindAnyObjectByType<GameHUDController>();
+            hudController?.OnClickReturnToDashboard();
+        }
+
+        private void EnsureBackToDashboardButton()
+        {
+            if (hudController == null) hudController = FindAnyObjectByType<GameHUDController>();
+
+            Transform closeT = transform.Find("CloseSettingsBtn");
+            if (closeT != null)
+            {
+                RectTransform closeRt = closeT.GetComponent<RectTransform>();
+                if (closeRt != null)
+                {
+                    closeRt.anchoredPosition = new Vector2(138f, -198f);
+                    closeRt.sizeDelta = new Vector2(210f, 44f);
+                }
+            }
+
+            if (backToDashboardButton == null)
+            {
+                Transform existing = transform.Find("BackToDashboardBtn");
+                if (existing != null)
+                {
+                    backToDashboardButton = existing.GetComponent<Button>();
+                }
+                else
+                {
+                    GameObject btnObj = new GameObject("BackToDashboardBtn", typeof(RectTransform), typeof(Image), typeof(Button));
+                    btnObj.transform.SetParent(transform, false);
+                    RectTransform bRt = btnObj.GetComponent<RectTransform>();
+                    bRt.anchorMin = new Vector2(0.5f, 0.5f);
+                    bRt.anchorMax = new Vector2(0.5f, 0.5f);
+                    bRt.anchoredPosition = new Vector2(-132f, -198f);
+                    bRt.sizeDelta = new Vector2(246f, 44f);
+                    btnObj.GetComponent<Image>().color = new Color(0.22f, 0.34f, 0.54f, 1f);
+
+                    GameObject lblObj = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+                    lblObj.transform.SetParent(btnObj.transform, false);
+                    RectTransform lRt = lblObj.GetComponent<RectTransform>();
+                    lRt.anchorMin = Vector2.zero;
+                    lRt.anchorMax = Vector2.one;
+                    lRt.offsetMin = Vector2.zero;
+                    lRt.offsetMax = Vector2.zero;
+                    TMP_Text tmp = lblObj.GetComponent<TextMeshProUGUI>();
+                    if (TMP_Settings.instance != null && TMP_Settings.defaultFontAsset != null)
+                        tmp.font = TMP_Settings.defaultFontAsset;
+                    tmp.text = "Back to Dashboard";
+                    tmp.fontSize = 18;
+                    tmp.fontStyle = FontStyles.Bold;
+                    tmp.alignment = TextAlignmentOptions.Center;
+                    tmp.color = new Color(0.96f, 0.94f, 0.90f, 1f);
+                    tmp.raycastTarget = false;
+
+                    backToDashboardButton = btnObj.GetComponent<Button>();
+                }
+            }
+
+            if (backToDashboardButton != null && backToDashboardButton.onClick.GetPersistentEventCount() == 0)
+            {
+                backToDashboardButton.onClick.RemoveListener(OnClickBackToDashboard);
+                backToDashboardButton.onClick.AddListener(OnClickBackToDashboard);
+            }
         }
 
         public void OnVolumeSliderChanged(float value)

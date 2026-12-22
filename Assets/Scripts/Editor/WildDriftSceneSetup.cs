@@ -532,17 +532,22 @@ namespace StrandedAngler.EditorTools
             TMP_Text statusText = CreateText(panel.transform, "SettingsStatusText", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(0f, -144f), new Vector2(580f, 46f), "Adjust audio, atmosphere, or reset test progress safely.", 17, TextAlignmentOptions.Center);
 
-            Button btnClose = CreateLightTextButton(panel.transform, "CloseSettingsBtn", new Vector2(0f, -198f), new Vector2(200f, 44f),
+            Button btnBackDash = CreateLightTextButton(panel.transform, "BackToDashboardBtn", new Vector2(-132f, -198f), new Vector2(246f, 44f),
+                "Back to Dashboard", new Color(0.22f, 0.34f, 0.54f, 1f));
+
+            Button btnClose = CreateLightTextButton(panel.transform, "CloseSettingsBtn", new Vector2(138f, -198f), new Vector2(210f, 44f),
                 "Close", new Color(0.26f, 0.28f, 0.40f, 1f));
 
             UnityEventTools.AddPersistentListener(btnAtmos.onClick, settingsUi.OnClickToggleAtmosphere);
             UnityEventTools.AddPersistentListener(btnAutoDay.onClick, settingsUi.OnClickToggleAutoDay);
             UnityEventTools.AddPersistentListener(btnReset.onClick, settingsUi.OnClickResetSaveData);
+            UnityEventTools.AddPersistentListener(btnBackDash.onClick, hud.OnClickReturnToDashboard);
             UnityEventTools.AddPersistentListener(btnClose.onClick, hud.CloseAllModals);
 
             SetField(settingsUi, "gameController", gameController);
             SetField(settingsUi, "dayWeatherFsm", weatherFsm);
             SetField(settingsUi, "fogParallaxRoot", fogParallax);
+            SetField(settingsUi, "hudController", hud);
             SetField(settingsUi, "volumeSlider", volSlider);
             SetField(settingsUi, "volumeValueText", volLabel);
             SetField(settingsUi, "atmosphereBtnLabel", atmosLabel);
@@ -550,6 +555,7 @@ namespace StrandedAngler.EditorTools
             SetField(settingsUi, "resetSaveButtonBg", resetBg);
             SetField(settingsUi, "resetSaveBtnLabel", resetLabel);
             SetField(settingsUi, "settingsStatusText", statusText);
+            SetField(settingsUi, "backToDashboardButton", btnBackDash);
 
             return anim;
         }

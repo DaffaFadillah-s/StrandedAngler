@@ -85,6 +85,7 @@ namespace StrandedAngler.Data
         public string speciesId;
         public float weightKg;
         public int sellPrice;
+        public bool isKeptForCollection;
     }
 
     [Serializable]
@@ -106,14 +107,98 @@ namespace StrandedAngler.Data
     }
 
     [Serializable]
+    public class RodSkinDefinition
+    {
+        public string id;
+        public string displayName;
+        public string description;
+        public int unlockCost;
+        public bool starterOwned;
+    }
+
+    public static class RodSkinCatalog
+    {
+        public static readonly RodSkinDefinition[] AllSkins =
+        {
+            new RodSkinDefinition
+            {
+                id = "skin_autumn_maple",
+                displayName = "Autumn Maple Wrap",
+                description = "Crimson-lacquered rod wound in gold silk with fluttering autumn maple charms.",
+                unlockCost = 0,
+                starterOwned = true
+            },
+            new RodSkinDefinition
+            {
+                id = "skin_frost_crystal",
+                displayName = "Frostbite Crystal",
+                description = "Faceted glacial ice crystal shaft with sapphire snowflake reel.",
+                unlockCost = 0,
+                starterOwned = true
+            },
+            new RodSkinDefinition
+            {
+                id = "skin_moonlit_spirit",
+                displayName = "Moonlit Spirit",
+                description = "Ghostly silver-lavender spirit rod crowned with a glowing crescent moon.",
+                unlockCost = 110,
+                starterOwned = false
+            },
+            new RodSkinDefinition
+            {
+                id = "skin_bloodmoon_charm",
+                displayName = "Bloodmoon Charm",
+                description = "Obsidian horror-shrine rod wrapped in crimson talisman silk and a red lantern.",
+                unlockCost = 160,
+                starterOwned = false
+            }
+        };
+
+        public static RodSkinDefinition GetById(string skinId)
+        {
+            if (string.IsNullOrEmpty(skinId)) return null;
+            for (int i = 0; i < AllSkins.Length; i++)
+            {
+                if (string.Equals(AllSkins[i].id, skinId, StringComparison.OrdinalIgnoreCase))
+                    return AllSkins[i];
+            }
+            return null;
+        }
+    }
+
+    [Serializable]
     public class PlayerUpgradeState
     {
         public int focusControlLevel = 1;
         public int luckLevel = 1;
         public int lineStrengthLevel = 1;
         public int rodIndex = 0;
+        public string equippedRodSkinId = "";
+        public bool unlockedRemoteSellRelease = false;
         public int accessoryIndex = 0;
         public int vanSkinIndex = 0;
+    }
+
+    [Serializable]
+    public class DailySummaryReport
+    {
+        public int completedDay;
+        public WeatherType completedWeather;
+        public int nextDay;
+        public WeatherType nextWeather;
+        public int fishCaughtToday;
+        public int fishKeptToday;
+        public int fishReleasedToday;
+        public int fishSoldToday;
+        public int coinsEarnedToday;
+        public int totalCoins;
+        public int totalStoredFish;
+        public int discoveredSpeciesCount;
+        public int totalSpeciesCount;
+        public int lakeHazePercent;
+        public string biggestCatchSpeciesId;
+        public string biggestCatchName;
+        public float biggestCatchWeightKg;
     }
 
     [Serializable]
@@ -127,6 +212,7 @@ namespace StrandedAngler.Data
         public int soldCount = 0;
         public List<string> discoveredSpeciesIds = new List<string>();
         public List<CaughtFishRecord> bucket = new List<CaughtFishRecord>();
+        public List<string> unlockedRodSkinIds = new List<string>();
         public PlayerUpgradeState upgrades = new PlayerUpgradeState();
     }
 }

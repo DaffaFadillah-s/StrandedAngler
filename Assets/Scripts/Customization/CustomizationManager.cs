@@ -37,6 +37,7 @@ namespace StrandedAngler.Customization
         [SerializeField] private int baseControlUpgradeCost = 45;
         [SerializeField] private int baseLuckUpgradeCost = 55;
         [SerializeField] private int vanSkinCost = 80;
+        [SerializeField] private int remoteSellReleaseUnlockCost = 1500;
 
         [Header("Events")]
         public UnityEvent<SaveData> onSaveStateUpdated;
@@ -53,8 +54,14 @@ namespace StrandedAngler.Customization
 
         // ---- Derived stats (read by fishing, spawn roll, HUD, shop) ----
         public int RodCount => rodDatabase != null ? rodDatabase.Count : 1;
-        public FishingRodData ActiveRod => rodDatabase != null ? rodDatabase.GetRod(_save.upgrades.rodIndex) : null;
-        public FishingRodData NextRod => rodDatabase != null ? rodDatabase.GetNextRod(_save.upgrades.rodIndex) : null;
+        public int ActiveRodIndex => Mathf.Clamp(_save.upgrades.rodIndex, 0, Mathf.Max(0, RodCount - 1));
+        public bool IsMaxRodUnlocked => RodCount > 0 && ActiveRodIndex >= RodCount - 1;
+        public bool IsRemoteSellReleaseUnlocked => _save.upgrades != null && _save.upgrades.unlockedRemoteSellRelease;
+        public int RemoteSellReleaseUnlockCost => remoteSellReleaseUnlockCost;
+        public FishingRodData ActiveRod => rodDatabase != null ? rodDatabase.GetRod(ActiveRodIndex) : null;
+        public FishingRodData NextRod => rodDatabase != null ? rodDatabase.GetNextRod(ActiveRodIndex) : null;
+        public string EquippedRodSkinId => _save.upgrades != null ? (_save.upgrades.equippedRodSkinId ?? string.Empty) : string.Empty;
+        public RodSkinDefinition EquippedRodSkin => RodSkinCatalog.GetById(EquippedRodSkinId);
         public float CharacterLuckPercent => PlayerStatCalculator.CharacterLuckPercentAtLevel(_save.upgrades.luckLevel);
         public float FocusBonusPercent => PlayerStatCalculator.FocusBonusPercentAtLevel(_save.upgrades.focusControlLevel);
         public float TotalLuckPercent => PlayerStatCalculator.TotalLuckPercent(_save.upgrades, ActiveRod);
@@ -73,8 +80,24 @@ namespace StrandedAngler.Customization
                 if (loaded != null) _save = loaded;
             }
 
+            EnsureStarterRodSkins();
             ApplyAllVisualLayers();
             onSaveStateUpdated?.Invoke(_save);
+        }
+
+        private void EnsureStarterRodSkins()
+        {
+            if (_save.unlockedRodSkinIds == null)
+                _save.unlockedRodSkinIds = new System.Collections.Generic.List<string>();
+
+            for (int i = 0; i < RodSkinCatalog.AllSkins.Length; i++)
+            {
+                RodSkinDefinition def = RodSkinCatalog.AllSkins[i];
+                if (def.starterOwned && !_save.unlockedRodSkinIds.Contains(def.id))
+                {
+                    _save.unlockedRodSkinIds.Add(def.id);
+                }
+            }
         }
 
         public void SaveProgress()
@@ -92,6 +115,7 @@ namespace StrandedAngler.Customization
             }
 
             _save = new SaveData();
+            EnsureStarterRodSkins();
             ApplyAllVisualLayers();
             SaveProgress();
         }
@@ -123,6 +147,81 @@ namespace StrandedAngler.Customization
             _save.coins -= cost;
             _save.upgrades.rodIndex++;
             _save.upgrades.lineStrengthLevel++;
+            _save.upgrades.equippedRodSkinId = string.Empty;
+            ApplyAllVisualLayers();
+            SaveProgress();
+            onCharacterOrRodUpgraded?.Invoke();
+            return true;
+        }
+
+        /// <summary>
+        /// Endgame convenience unlock: lets the player Sell & Release fish directly from Inventory
+        /// instead of walking to The Wanderer. Requires MAX Rod Upgrade first, then paying the unlock cost.
+        /// </summary>
+        public bool TryUnlockRemoteSellRelease(out string message)
+        {
+            if (IsRemoteSellReleaseUnlocked)
+            {
+                message = "Remote Sell & Release is already unlocked!";
+                return true;
+            }
+
+            if (!IsMaxRodUnlocked)
+            {
+                FishingRodData maxRod = rodDatabase != null ? rodDatabase.GetRod(RodCount - 1) : null;
+                string maxRodName = maxRod != null ? maxRod.displayName : "Max Fishing Rod";
+                message = $"Locked! Upgrade your rod to MAX ({maxRodName}) first, then pay {remoteSellReleaseUnlockCost}g. Visit The Wanderer to sell fish!";
+                return false;
+            }
+
+            if (_save.coins < remoteSellReleaseUnlockCost)
+            {
+                message = $"Not enough coins to unlock Remote Sell & Release (need {remoteSellReleaseUnlockCost}g, you have {_save.coins}g). Sell fish to The Wanderer!";
+                return false;
+            }
+
+            _save.coins -= remoteSellReleaseUnlockCost;
+            _save.upgrades.unlockedRemoteSellRelease = true;
+            SaveProgress();
+            onCharacterOrRodUpgraded?.Invoke();
+            message = $"Unlocked Remote Sell & Release for {remoteSellReleaseUnlockCost}g! You can now Sell & Release directly from Inventory.";
+            return true;
+        }
+
+        public bool IsRodSkinOwned(string skinId)
+        {
+            if (string.IsNullOrEmpty(skinId)) return true;
+            EnsureStarterRodSkins();
+            return _save.unlockedRodSkinIds.Contains(skinId);
+        }
+
+        public bool TryAttachRodSkin(string skinId)
+        {
+            if (string.IsNullOrEmpty(skinId))
+            {
+                _save.upgrades.equippedRodSkinId = string.Empty;
+                ApplyAllVisualLayers();
+                SaveProgress();
+                return true;
+            }
+
+            if (!IsRodSkinOwned(skinId)) return false;
+            _save.upgrades.equippedRodSkinId = skinId;
+            ApplyAllVisualLayers();
+            SaveProgress();
+            return true;
+        }
+
+        public bool TryUnlockAndAttachRodSkin(string skinId)
+        {
+            RodSkinDefinition def = RodSkinCatalog.GetById(skinId);
+            if (def == null) return false;
+            if (IsRodSkinOwned(skinId)) return TryAttachRodSkin(skinId);
+            if (_save.coins < def.unlockCost) return false;
+
+            _save.coins -= def.unlockCost;
+            _save.unlockedRodSkinIds.Add(def.id);
+            _save.upgrades.equippedRodSkinId = def.id;
             ApplyAllVisualLayers();
             SaveProgress();
             onCharacterOrRodUpgraded?.Invoke();
