@@ -4,7 +4,9 @@ using System.Linq;
 using UnityEditor.U2D.Sprites;
 using StrandedAngler.Player;
 using UnityEditor;
+using UnityEditor.Events;
 using UnityEditor.SceneManagement;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -64,7 +66,7 @@ namespace StrandedAngler.EditorTools
         public const string BiteAlertBadgePath    = "Assets/Art/Sprites/UI_BiteAlert_Exclamation.png";
 
         private const string MainScenePath = "Assets/Scenes/MainLakePrototype.unity";
-        private const string SessionKey    = "StrandedAngler_GroundedNaturePolish_v17";
+        private const string SessionKey    = "StrandedAngler_GroundedNaturePolish_v22_InHandRodSwap";
 
         static DayBackgroundSceneApplier()
         {
@@ -158,6 +160,7 @@ namespace StrandedAngler.EditorTools
             ApplyDetailedPlayerSprites();
             ApplyFishingBobberVfx(worldRoot);
             ApplyUnderwaterIndonesianFishAndUiIcons(worldRoot);
+            ApplyInventoryAndHotbarSystem();
 
             // Re-apply active atmospheric palette so newly created bushes get matching weather tint
             WeatherPanoramaController pano = Object.FindAnyObjectByType<WeatherPanoramaController>();
@@ -1097,6 +1100,7 @@ namespace StrandedAngler.EditorTools
             ApplyDetailedPlayerSprites();
             ApplyFishingBobberVfx(worldRoot);
             ApplyUnderwaterIndonesianFishAndUiIcons(worldRoot);
+            ApplyInventoryAndHotbarSystem();
 
             active = SceneManager.GetActiveScene();
             EditorSceneManager.MarkSceneDirty(active);
@@ -1422,6 +1426,458 @@ namespace StrandedAngler.EditorTools
             {
                 EditorSceneManager.SaveScene(active);
             }
+        }
+
+        public static void ApplyInventoryAndHotbarSystem()
+        {
+            Canvas canvas = Object.FindAnyObjectByType<Canvas>();
+            GameHUDController hudCtrl = Object.FindAnyObjectByType<GameHUDController>();
+            GameController gameCtrl = Object.FindAnyObjectByType<GameController>();
+            CustomizationManager customizer = Object.FindAnyObjectByType<CustomizationManager>();
+            FishDatabase fishDb = Object.FindAnyObjectByType<FishDatabase>();
+            PlayerController2D playerCtrl = Object.FindAnyObjectByType<PlayerController2D>();
+            FishingMinigameController fishCtrl = Object.FindAnyObjectByType<FishingMinigameController>();
+
+            if (canvas == null || hudCtrl == null) return;
+
+            // 1. Import the 4 tier rod sprites + 4 cosmetic rod skin sprites (handle grip pivot 0.143, 0.50 @ 46 PPU)
+            Vector2 handlePivot = new Vector2(0.143f, 0.50f);
+            string[] tierPaths =
+            {
+                "Assets/Art/Sprites/Rods/Rod_driftwood.png",
+                "Assets/Art/Sprites/Rods/Rod_willow.png",
+                "Assets/Art/Sprites/Rods/Rod_ironwood.png",
+                "Assets/Art/Sprites/Rods/Rod_abyssal.png"
+            };
+            Sprite[] tierSprites = new Sprite[tierPaths.Length];
+            for (int i = 0; i < tierPaths.Length; i++)
+            {
+                tierSprites[i] = EnsureSingleSprite(tierPaths[i], 46f, 256, SpriteAlignment.Custom, handlePivot);
+            }
+
+            string[,] skinPaths =
+            {
+                { "skin_autumn_maple",    "Assets/Art/Sprites/Rods/RodSkin_autumn_maple.png" },
+                { "skin_frost_crystal",   "Assets/Art/Sprites/Rods/RodSkin_frost_crystal.png" },
+                { "skin_moonlit_spirit",  "Assets/Art/Sprites/Rods/RodSkin_moonlit_spirit.png" },
+                { "skin_bloodmoon_charm", "Assets/Art/Sprites/Rods/RodSkin_bloodmoon_charm.png" }
+            };
+
+            if (customizer != null)
+            {
+                SerializedObject soCm = new SerializedObject(customizer);
+                AssignSpriteArray(soCm, "rodSprites", tierSprites);
+                soCm.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // 2. Attach PlayerInventoryVisual2D + wire pixel-perfect in-hand Rod Swap shader & masks (zero duplicate rods!)
+            Material rodSwapMat = EnsurePlayerRodSwapMaterial();
+            FishingBobberView2D bobberView = Object.FindAnyObjectByType<FishingBobberView2D>();
+            SpriteRenderer playerSr = playerCtrl != null ? playerCtrl.GetComponentInChildren<SpriteRenderer>() : null;
+
+            string[,] rodMaskPairs =
+            {
+                { "Assets/Art/Sprites/Player_Idle_10f_128x128.png",           "Assets/Art/Sprites/RodMasks/RodMask_Player_Idle_10f_128x128.png" },
+                { "Assets/Art/Sprites/Player_Walk_24f_128x128.png",           "Assets/Art/Sprites/RodMasks/RodMask_Player_Walk_24f_128x128.png" },
+                { "Assets/Art/Sprites/Player_Run_12f_128x128.png",            "Assets/Art/Sprites/RodMasks/RodMask_Player_Run_12f_128x128.png" },
+                { "Assets/Art/Sprites/Player_RunTransitions_8f_128x128.png",  "Assets/Art/Sprites/RodMasks/RodMask_Player_RunTransitions_8f_128x128.png" },
+                { "Assets/Art/Sprites/Player_Jump_6f_128x128.png",            "Assets/Art/Sprites/RodMasks/RodMask_Player_Jump_6f_128x128.png" },
+                { "Assets/Art/Sprites/Player_Crouch_6f_128x128.png",          "Assets/Art/Sprites/RodMasks/RodMask_Player_Crouch_6f_128x128.png" },
+                { "Assets/Art/Sprites/Player_FishCastReel_12f_128x128.png",   "Assets/Art/Sprites/RodMasks/RodMask_Player_FishCastReel_12f_128x128.png" }
+            };
+
+            PlayerInventoryVisual2D invVisual = Object.FindAnyObjectByType<PlayerInventoryVisual2D>();
+            if (invVisual == null)
+            {
+                GameObject host = GameObject.Find("--- MANAGERS ---") ?? (playerCtrl != null ? playerCtrl.gameObject : new GameObject("InventoryVisual"));
+                invVisual = host.AddComponent<PlayerInventoryVisual2D>();
+            }
+            SerializedObject soVis = new SerializedObject(invVisual);
+            soVis.FindProperty("playerController").objectReferenceValue = playerCtrl;
+            SerializedProperty pSrProp = soVis.FindProperty("playerSpriteRenderer");
+            if (pSrProp != null) pSrProp.objectReferenceValue = playerSr;
+            soVis.FindProperty("fishingController").objectReferenceValue = fishCtrl;
+            SerializedProperty bobProp = soVis.FindProperty("fishingBobberView");
+            if (bobProp != null) bobProp.objectReferenceValue = bobberView;
+            soVis.FindProperty("customizationManager").objectReferenceValue = customizer;
+            soVis.FindProperty("fishDatabase").objectReferenceValue = fishDb;
+            SerializedProperty matProp = soVis.FindProperty("playerRodSwapMaterial");
+            if (matProp != null) matProp.objectReferenceValue = rodSwapMat;
+
+            SerializedProperty masksProp = soVis.FindProperty("rodMaskEntries");
+            if (masksProp != null && masksProp.isArray)
+            {
+                int mCount = rodMaskPairs.GetLength(0);
+                masksProp.arraySize = mCount;
+                for (int i = 0; i < mCount; i++)
+                {
+                    Texture2D srcTex = AssetDatabase.LoadAssetAtPath<Texture2D>(rodMaskPairs[i, 0]);
+                    Texture2D maskTex = EnsureRodMaskTexture(rodMaskPairs[i, 1]);
+                    SerializedProperty el = masksProp.GetArrayElementAtIndex(i);
+                    el.FindPropertyRelative("sourceSheet").objectReferenceValue = srcTex;
+                    el.FindPropertyRelative("rodMask").objectReferenceValue = maskTex;
+                }
+            }
+
+            AssignSpriteArray(soVis, "tierRodSprites", tierSprites);
+            SerializedProperty skinsProp = soVis.FindProperty("rodSkinSprites");
+            if (skinsProp != null && skinsProp.isArray)
+            {
+                int count = skinPaths.GetLength(0);
+                skinsProp.arraySize = count;
+                for (int i = 0; i < count; i++)
+                {
+                    Sprite sp = EnsureSingleSprite(skinPaths[i, 1], 46f, 256, SpriteAlignment.Custom, handlePivot);
+                    SerializedProperty el = skinsProp.GetArrayElementAtIndex(i);
+                    el.FindPropertyRelative("skinId").stringValue = skinPaths[i, 0];
+                    el.FindPropertyRelative("sprite").objectReferenceValue = sp;
+                }
+            }
+            soVis.ApplyModifiedPropertiesWithoutUndo();
+
+            if (gameCtrl != null)
+            {
+                SerializedObject soGc = new SerializedObject(gameCtrl);
+                SerializedProperty gcVis = soGc.FindProperty("inventoryVisual");
+                if (gcVis != null)
+                {
+                    gcVis.objectReferenceValue = invVisual;
+                    soGc.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+
+            // 3. Ensure FishInventoryModal exists on HUD_Canvas
+            Transform existingModal = canvas.transform.Find("FishInventoryModal");
+            GameObject modalObj = existingModal != null
+                ? existingModal.gameObject
+                : new GameObject("FishInventoryModal", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+            if (existingModal == null) modalObj.transform.SetParent(canvas.transform, false);
+
+            RectTransform mRt = modalObj.GetComponent<RectTransform>();
+            mRt.anchorMin = new Vector2(0.5f, 0.5f);
+            mRt.anchorMax = new Vector2(0.5f, 0.5f);
+            mRt.anchoredPosition = Vector2.zero;
+            mRt.sizeDelta = new Vector2(1060f, 620f);
+            modalObj.GetComponent<Image>().color = new Color(0.06f, 0.08f, 0.20f, 0.98f);
+
+            ModalPopAnimator modalAnim = modalObj.GetComponent<ModalPopAnimator>() ?? modalObj.AddComponent<ModalPopAnimator>();
+            FishInventoryUI invUi = modalObj.GetComponent<FishInventoryUI>() ?? modalObj.AddComponent<FishInventoryUI>();
+
+            SerializedObject soInv = new SerializedObject(invUi);
+            soInv.FindProperty("modalAnimator").objectReferenceValue = modalAnim;
+            soInv.FindProperty("gameController").objectReferenceValue = gameCtrl;
+            soInv.FindProperty("customizationManager").objectReferenceValue = customizer;
+            soInv.FindProperty("fishDatabase").objectReferenceValue = fishDb;
+            soInv.FindProperty("inventoryVisual").objectReferenceValue = invVisual;
+            soInv.FindProperty("hudController").objectReferenceValue = hudCtrl;
+            soInv.ApplyModifiedPropertiesWithoutUndo();
+
+            // 4. Ensure BottomHotbar_FishItStyle exists cleanly at bottom-center (behind fullscreen modals!)
+            Transform existingBar = canvas.transform.Find("BottomHotbar_FishItStyle");
+            GameObject hotbarObj = existingBar != null
+                ? existingBar.gameObject
+                : new GameObject("BottomHotbar_FishItStyle", typeof(RectTransform));
+            if (existingBar == null)
+            {
+                hotbarObj.transform.SetParent(canvas.transform, false);
+                hotbarObj.transform.SetSiblingIndex(Mathf.Min(2, canvas.transform.childCount - 1));
+            }
+            RectTransform hRt = hotbarObj.GetComponent<RectTransform>();
+            hRt.anchorMin = new Vector2(0.5f, 0f);
+            hRt.anchorMax = new Vector2(0.5f, 0f);
+            hRt.pivot = new Vector2(0.5f, 0f);
+            hRt.anchoredPosition = new Vector2(0f, 14f);
+            hRt.sizeDelta = new Vector2(616f, 84f);
+
+            BottomHotbarUI hotbar = hotbarObj.GetComponent<BottomHotbarUI>() ?? hotbarObj.AddComponent<BottomHotbarUI>();
+            SerializedObject soBar = new SerializedObject(hotbar);
+            soBar.FindProperty("gameController").objectReferenceValue = gameCtrl;
+            soBar.FindProperty("customizationManager").objectReferenceValue = customizer;
+            soBar.FindProperty("fishDatabase").objectReferenceValue = fishDb;
+            soBar.FindProperty("inventoryVisual").objectReferenceValue = invVisual;
+            soBar.FindProperty("hudController").objectReferenceValue = hudCtrl;
+            soBar.ApplyModifiedPropertiesWithoutUndo();
+
+            // 5. Wire GameHUDController + lift BottomPromptText & FocusBarPanel neatly above the hotbar
+            SerializedObject soHud = new SerializedObject(hudCtrl);
+            soHud.FindProperty("fishInventoryUi").objectReferenceValue = invUi;
+            soHud.FindProperty("bottomHotbarUi").objectReferenceValue = hotbar;
+
+            TMP_Text promptTxt = soHud.FindProperty("bottomPromptText")?.objectReferenceValue as TMP_Text;
+            if (promptTxt != null)
+            {
+                RectTransform pRt = promptTxt.rectTransform;
+                pRt.anchorMin = new Vector2(0.5f, 0f);
+                pRt.anchorMax = new Vector2(0.5f, 0f);
+                pRt.anchoredPosition = new Vector2(0f, 114f);
+            }
+            GameObject focusObj = soHud.FindProperty("focusBarPanel")?.objectReferenceValue as GameObject;
+            if (focusObj != null)
+            {
+                RectTransform fRt = focusObj.GetComponent<RectTransform>();
+                if (fRt != null) fRt.anchoredPosition = new Vector2(0f, 156f);
+            }
+            soHud.ApplyModifiedPropertiesWithoutUndo();
+
+            // 6. Add INVENTORY [I] button into Hamburger DropdownTray + relabel KeepBtn -> "Store in Inventory"
+            Transform menuRoot = canvas.transform.Find("HamburgerMenu_FischStyle");
+            Transform trayT = menuRoot != null ? menuRoot.Find("DropdownTray") : null;
+            if (trayT != null)
+            {
+                RectTransform trayRt = trayT.GetComponent<RectTransform>();
+                if (trayRt != null) trayRt.sizeDelta = new Vector2(228f, 242f);
+
+                if (trayT.Find("MenuInventoryBtn") == null)
+                {
+                    GameObject btnObj = new GameObject("MenuInventoryBtn", typeof(RectTransform), typeof(Image), typeof(Button));
+                    btnObj.transform.SetParent(trayT, false);
+                    btnObj.transform.SetAsFirstSibling();
+                    RectTransform bRt = btnObj.GetComponent<RectTransform>();
+                    bRt.anchorMin = new Vector2(0.5f, 0.5f);
+                    bRt.anchorMax = new Vector2(0.5f, 0.5f);
+                    bRt.sizeDelta = new Vector2(204f, 46f);
+                    btnObj.GetComponent<Image>().color = new Color(0.95f, 0.78f, 0.30f, 1f);
+
+                    GameObject lblObj = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+                    lblObj.transform.SetParent(btnObj.transform, false);
+                    RectTransform lRt = lblObj.GetComponent<RectTransform>();
+                    lRt.anchorMin = Vector2.zero;
+                    lRt.anchorMax = Vector2.one;
+                    lRt.offsetMin = Vector2.zero;
+                    lRt.offsetMax = Vector2.zero;
+                    TextMeshProUGUI tmp = lblObj.GetComponent<TextMeshProUGUI>();
+                    TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
+                        "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
+                    if (font == null && TMP_Settings.instance != null) font = TMP_Settings.defaultFontAsset;
+                    if (font != null) tmp.font = font;
+                    tmp.text = "INVENTORY [I]";
+                    tmp.fontSize = 19;
+                    tmp.fontStyle = FontStyles.Bold;
+                    tmp.alignment = TextAlignmentOptions.Center;
+                    tmp.color = new Color(0.05f, 0.06f, 0.14f, 1f);
+                    tmp.raycastTarget = false;
+
+                    UnityEventTools.AddPersistentListener(btnObj.GetComponent<Button>().onClick, hudCtrl.OnClickMenuOpenInventory);
+                }
+
+                SetInvMenuBtnY(trayT.Find("MenuInventoryBtn"), 84f);
+                SetInvMenuBtnY(trayT.Find("MenuShopBtn"),      28f);
+                SetInvMenuBtnY(trayT.Find("MenuJournalBtn"),  -28f);
+                SetInvMenuBtnY(trayT.Find("MenuSettingsBtn"), -84f);
+            }
+
+            Transform catchPanel = canvas.transform.Find("CatchDecisionPanel");
+            Transform keepBtnT = catchPanel != null ? catchPanel.Find("KeepBtn") : null;
+            if (keepBtnT != null)
+            {
+                TMP_Text keepLbl = keepBtnT.GetComponentInChildren<TMP_Text>();
+                if (keepLbl != null) keepLbl.text = "Store in Inventory";
+            }
+
+            // 7. Ensure TitleDashboardModal exists on HUD_Canvas (Story Mode + Freeplay Mode dashboard on Play!)
+            Transform existingTitle = canvas.transform.Find("TitleDashboardModal");
+            GameObject titleObj = existingTitle != null
+                ? existingTitle.gameObject
+                : new GameObject("TitleDashboardModal", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+            if (existingTitle == null) titleObj.transform.SetParent(canvas.transform, false);
+            RectTransform tRt = titleObj.GetComponent<RectTransform>();
+            tRt.anchorMin = Vector2.zero;
+            tRt.anchorMax = Vector2.one;
+            tRt.offsetMin = Vector2.zero;
+            tRt.offsetMax = Vector2.zero;
+            TitleDashboardUI titleUi = titleObj.GetComponent<TitleDashboardUI>() ?? titleObj.AddComponent<TitleDashboardUI>();
+            SerializedObject soTitle = new SerializedObject(titleUi);
+            soTitle.FindProperty("hudController").objectReferenceValue = hudCtrl;
+            soTitle.ApplyModifiedPropertiesWithoutUndo();
+            // Keep inactive in Edit Mode so the Scene/Game view stays unobstructed; activates automatically on Play!
+            titleObj.SetActive(false);
+
+            SerializedObject soHudTitle = new SerializedObject(hudCtrl);
+            SerializedProperty titleProp = soHudTitle.FindProperty("titleDashboardUi");
+            if (titleProp != null)
+            {
+                titleProp.objectReferenceValue = titleUi;
+                soHudTitle.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // 8. Add "Back to Dashboard" button inside SettingsModal next to Close
+            Transform settingsT = canvas.transform.Find("SettingsModal");
+            if (settingsT != null)
+            {
+                Transform closeBtnT = settingsT.Find("CloseSettingsBtn");
+                if (closeBtnT != null)
+                {
+                    RectTransform closeRt = closeBtnT.GetComponent<RectTransform>();
+                    if (closeRt != null)
+                    {
+                        closeRt.anchoredPosition = new Vector2(138f, -198f);
+                        closeRt.sizeDelta = new Vector2(210f, 44f);
+                    }
+                }
+
+                Transform backBtnT = settingsT.Find("BackToDashboardBtn");
+                Button backBtn;
+                if (backBtnT == null)
+                {
+                    GameObject btnObj = new GameObject("BackToDashboardBtn", typeof(RectTransform), typeof(Image), typeof(Button));
+                    btnObj.transform.SetParent(settingsT, false);
+                    RectTransform bRt = btnObj.GetComponent<RectTransform>();
+                    bRt.anchorMin = new Vector2(0.5f, 0.5f);
+                    bRt.anchorMax = new Vector2(0.5f, 0.5f);
+                    bRt.anchoredPosition = new Vector2(-132f, -198f);
+                    bRt.sizeDelta = new Vector2(246f, 44f);
+                    btnObj.GetComponent<Image>().color = new Color(0.22f, 0.34f, 0.54f, 1f);
+
+                    GameObject lblObj = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+                    lblObj.transform.SetParent(btnObj.transform, false);
+                    RectTransform lRt = lblObj.GetComponent<RectTransform>();
+                    lRt.anchorMin = Vector2.zero;
+                    lRt.anchorMax = Vector2.one;
+                    lRt.offsetMin = Vector2.zero;
+                    lRt.offsetMax = Vector2.zero;
+                    TextMeshProUGUI tmp = lblObj.GetComponent<TextMeshProUGUI>();
+                    TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
+                        "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
+                    if (font == null && TMP_Settings.instance != null) font = TMP_Settings.defaultFontAsset;
+                    if (font != null) tmp.font = font;
+                    tmp.text = "Back to Dashboard";
+                    tmp.fontSize = 18;
+                    tmp.fontStyle = FontStyles.Bold;
+                    tmp.alignment = TextAlignmentOptions.Center;
+                    tmp.color = new Color(0.96f, 0.94f, 0.90f, 1f);
+                    tmp.raycastTarget = false;
+
+                    backBtn = btnObj.GetComponent<Button>();
+                    UnityEventTools.AddPersistentListener(backBtn.onClick, hudCtrl.OnClickReturnToDashboard);
+                }
+                else
+                {
+                    backBtn = backBtnT.GetComponent<Button>();
+                    RectTransform bRt = backBtnT.GetComponent<RectTransform>();
+                    if (bRt != null)
+                    {
+                        bRt.anchoredPosition = new Vector2(-132f, -198f);
+                        bRt.sizeDelta = new Vector2(246f, 44f);
+                    }
+                }
+
+                SettingsPanelUI settingsUi = settingsT.GetComponent<SettingsPanelUI>();
+                if (settingsUi != null)
+                {
+                    SerializedObject soSettings = new SerializedObject(settingsUi);
+                    SerializedProperty hudProp = soSettings.FindProperty("hudController");
+                    if (hudProp != null) hudProp.objectReferenceValue = hudCtrl;
+                    SerializedProperty backProp = soSettings.FindProperty("backToDashboardButton");
+                    if (backProp != null) backProp.objectReferenceValue = backBtn;
+                    soSettings.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+
+            // 9. Ensure DaySummaryModal exists on HUD_Canvas (End-of-Day Summary shown after sleeping at Campfire/Van)
+            Transform existingSummary = canvas.transform.Find("DaySummaryModal");
+            GameObject summaryObj = existingSummary != null
+                ? existingSummary.gameObject
+                : new GameObject("DaySummaryModal", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+            if (existingSummary == null) summaryObj.transform.SetParent(canvas.transform, false);
+            RectTransform sRt = summaryObj.GetComponent<RectTransform>();
+            sRt.anchorMin = Vector2.zero;
+            sRt.anchorMax = Vector2.one;
+            sRt.offsetMin = Vector2.zero;
+            sRt.offsetMax = Vector2.zero;
+            DaySummaryModalUI summaryUi = summaryObj.GetComponent<DaySummaryModalUI>() ?? summaryObj.AddComponent<DaySummaryModalUI>();
+            SerializedObject soSummary = new SerializedObject(summaryUi);
+            soSummary.FindProperty("gameController").objectReferenceValue = gameCtrl;
+            soSummary.FindProperty("fishDatabase").objectReferenceValue = fishDb;
+            soSummary.ApplyModifiedPropertiesWithoutUndo();
+            summaryObj.SetActive(false);
+
+            SerializedObject soHudSummary = new SerializedObject(hudCtrl);
+            SerializedProperty summaryProp = soHudSummary.FindProperty("daySummaryModalUi");
+            if (summaryProp != null)
+            {
+                summaryProp.objectReferenceValue = summaryUi;
+                soHudSummary.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            Debug.Log("[StrandedAngler] Integrated Sleep Day Summary, Title Dashboard, Settings Back-to-Dashboard, Fish Inventory & Bottom Hotbar!");
+        }
+
+        private static Material EnsurePlayerRodSwapMaterial()
+        {
+            const string shaderPath = "Assets/Shaders/WildDrift_PlayerRodSwap2D.shader";
+            const string matPath = "Assets/Art/Materials/Mat_PlayerRodSwap.mat";
+
+            Shader sh = Shader.Find("WildDrift/URP2D_PlayerRodSwap");
+            if (sh == null && File.Exists(shaderPath))
+            {
+                AssetDatabase.ImportAsset(shaderPath, ImportAssetOptions.ForceSynchronousImport);
+                sh = Shader.Find("WildDrift/URP2D_PlayerRodSwap");
+            }
+            if (sh == null) return null;
+
+            string dir = Path.GetDirectoryName(matPath);
+            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
+
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null)
+            {
+                mat = new Material(sh);
+                AssetDatabase.CreateAsset(mat, matPath);
+            }
+            else if (mat.shader != sh)
+            {
+                mat.shader = sh;
+            }
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Texture2D EnsureRodMaskTexture(string assetPath)
+        {
+            if (!File.Exists(assetPath))
+            {
+                Debug.LogWarning("[StrandedAngler] Missing rod mask texture: " + assetPath);
+                return null;
+            }
+
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceSynchronousImport);
+            TextureImporter importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer != null)
+            {
+                bool needsReimport =
+                    importer.textureType != TextureImporterType.Default ||
+                    importer.sRGBTexture ||
+                    importer.filterMode != FilterMode.Point ||
+                    importer.mipmapEnabled ||
+                    importer.textureCompression != TextureImporterCompression.Uncompressed ||
+                    importer.maxTextureSize < 4096 ||
+                    importer.npotScale != TextureImporterNPOTScale.None ||
+                    importer.wrapMode != TextureWrapMode.Clamp ||
+                    importer.alphaIsTransparency;
+
+                if (needsReimport)
+                {
+                    importer.textureType = TextureImporterType.Default;
+                    importer.sRGBTexture = false;
+                    importer.filterMode = FilterMode.Point;
+                    importer.mipmapEnabled = false;
+                    importer.textureCompression = TextureImporterCompression.Uncompressed;
+                    importer.maxTextureSize = 4096;
+                    importer.npotScale = TextureImporterNPOTScale.None;
+                    importer.wrapMode = TextureWrapMode.Clamp;
+                    importer.alphaIsTransparency = false;
+                    importer.SaveAndReimport();
+                }
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+        }
+
+        private static void SetInvMenuBtnY(Transform t, float y)
+        {
+            if (t == null) return;
+            RectTransform rt = t.GetComponent<RectTransform>();
+            if (rt != null) rt.anchoredPosition = new Vector2(0f, y);
         }
     }
 }

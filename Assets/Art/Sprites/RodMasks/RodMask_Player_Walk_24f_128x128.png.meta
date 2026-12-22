@@ -1,0 +1,756 @@
+fileFormatVersion: 2
+guid: 69e64c8e6fb2b054987aa8a2788d0e85
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 6717270878530463146
+    second: RodMask_Player_Walk_24f_128x128_0
+  - first:
+      213: -188180477777063560
+    second: RodMask_Player_Walk_24f_128x128_1
+  - first:
+      213: 6888954845762102539
+    second: RodMask_Player_Walk_24f_128x128_2
+  - first:
+      213: -8892947502353294912
+    second: RodMask_Player_Walk_24f_128x128_3
+  - first:
+      213: 5308439409101552612
+    second: RodMask_Player_Walk_24f_128x128_4
+  - first:
+      213: 1598118663389651771
+    second: RodMask_Player_Walk_24f_128x128_5
+  - first:
+      213: 5302820035102604049
+    second: RodMask_Player_Walk_24f_128x128_6
+  - first:
+      213: -1222140654344510744
+    second: RodMask_Player_Walk_24f_128x128_7
+  - first:
+      213: -940056012848711098
+    second: RodMask_Player_Walk_24f_128x128_8
+  - first:
+      213: -8381342263220891753
+    second: RodMask_Player_Walk_24f_128x128_9
+  - first:
+      213: -7648535145574869013
+    second: RodMask_Player_Walk_24f_128x128_10
+  - first:
+      213: 1499461241684843028
+    second: RodMask_Player_Walk_24f_128x128_11
+  - first:
+      213: 4060827984977594582
+    second: RodMask_Player_Walk_24f_128x128_12
+  - first:
+      213: 5358333632204401996
+    second: RodMask_Player_Walk_24f_128x128_13
+  - first:
+      213: -7891921567413782940
+    second: RodMask_Player_Walk_24f_128x128_14
+  - first:
+      213: 9135946832916255496
+    second: RodMask_Player_Walk_24f_128x128_15
+  - first:
+      213: -8781934206223612260
+    second: RodMask_Player_Walk_24f_128x128_16
+  - first:
+      213: -5024891478443383078
+    second: RodMask_Player_Walk_24f_128x128_17
+  - first:
+      213: 8189231485201532232
+    second: RodMask_Player_Walk_24f_128x128_18
+  - first:
+      213: 2785724410064563112
+    second: RodMask_Player_Walk_24f_128x128_19
+  - first:
+      213: -1083546920864433801
+    second: RodMask_Player_Walk_24f_128x128_20
+  - first:
+      213: 8077080417654065555
+    second: RodMask_Player_Walk_24f_128x128_21
+  - first:
+      213: -5664510873747487803
+    second: RodMask_Player_Walk_24f_128x128_22
+  - first:
+      213: 2189100590452570888
+    second: RodMask_Player_Walk_24f_128x128_23
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 0
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 0
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_0
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 31
+        width: 28
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa562ee364a883d50800000000000000
+      internalID: 6717270878530463146
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_1
+      rect:
+        serializedVersion: 2
+        x: 143
+        y: 31
+        width: 28
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8715f6c3ad2736df0800000000000000
+      internalID: -188180477777063560
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_2
+      rect:
+        serializedVersion: 2
+        x: 269
+        y: 65
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b052b57deeb7a9f50800000000000000
+      internalID: 6888954845762102539
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_3
+      rect:
+        serializedVersion: 2
+        x: 399
+        y: 63
+        width: 6
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c9d80c0d57e59480800000000000000
+      internalID: -8892947502353294912
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_4
+      rect:
+        serializedVersion: 2
+        x: 527
+        y: 29
+        width: 30
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4ebbe2b648d5ba940800000000000000
+      internalID: 5308439409101552612
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_5
+      rect:
+        serializedVersion: 2
+        x: 657
+        y: 27
+        width: 30
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3323480578ad2610800000000000000
+      internalID: 1598118663389651771
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_6
+      rect:
+        serializedVersion: 2
+        x: 2705
+        y: 29
+        width: 34
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11b7d14f9b6679940800000000000000
+      internalID: 5302820035102604049
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_7
+      rect:
+        serializedVersion: 2
+        x: 2831
+        y: 29
+        width: 30
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8e26b30dc851a0fe0800000000000000
+      internalID: -1222140654344510744
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_8
+      rect:
+        serializedVersion: 2
+        x: 2959
+        y: 27
+        width: 32
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 64abe25790044f2f0800000000000000
+      internalID: -940056012848711098
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_9
+      rect:
+        serializedVersion: 2
+        x: 797
+        y: 27
+        width: 31
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 79f00cb2e9d7fab80800000000000000
+      internalID: -8381342263220891753
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_10
+      rect:
+        serializedVersion: 2
+        x: 925
+        y: 49
+        width: 6
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be75beb0fc1fad590800000000000000
+      internalID: -7648535145574869013
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_11
+      rect:
+        serializedVersion: 2
+        x: 1057
+        y: 47
+        width: 6
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 41a57190e082fc410800000000000000
+      internalID: 1499461241684843028
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_12
+      rect:
+        serializedVersion: 2
+        x: 1177
+        y: 33
+        width: 35
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d80e828985fa5830800000000000000
+      internalID: 4060827984977594582
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_13
+      rect:
+        serializedVersion: 2
+        x: 1303
+        y: 33
+        width: 37
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c4d629f7c00ac5a40800000000000000
+      internalID: 5358333632204401996
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_14
+      rect:
+        serializedVersion: 2
+        x: 1435
+        y: 35
+        width: 33
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 466be0bc5234a7290800000000000000
+      internalID: -7891921567413782940
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_15
+      rect:
+        serializedVersion: 2
+        x: 1565
+        y: 37
+        width: 31
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 80314de7d3769ce70800000000000000
+      internalID: 9135946832916255496
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_16
+      rect:
+        serializedVersion: 2
+        x: 1693
+        y: 41
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c96803d3e5d402680800000000000000
+      internalID: -8781934206223612260
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_17
+      rect:
+        serializedVersion: 2
+        x: 1819
+        y: 37
+        width: 33
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ad6ae78c2dff34ab0800000000000000
+      internalID: -5024891478443383078
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_18
+      rect:
+        serializedVersion: 2
+        x: 1953
+        y: 46
+        width: 20
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 845c1eab5aef5a170800000000000000
+      internalID: 8189231485201532232
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_19
+      rect:
+        serializedVersion: 2
+        x: 2081
+        y: 46
+        width: 20
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8ab68007791e8a620800000000000000
+      internalID: 2785724410064563112
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_20
+      rect:
+        serializedVersion: 2
+        x: 2209
+        y: 46
+        width: 20
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 779386cf0d776f0f0800000000000000
+      internalID: -1083546920864433801
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_21
+      rect:
+        serializedVersion: 2
+        x: 2339
+        y: 35
+        width: 25
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 399c88c78dd871070800000000000000
+      internalID: 8077080417654065555
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_22
+      rect:
+        serializedVersion: 2
+        x: 2465
+        y: 35
+        width: 27
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5c381f74f5d9361b0800000000000000
+      internalID: -5664510873747487803
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_Walk_24f_128x128_23
+      rect:
+        serializedVersion: 2
+        x: 2591
+        y: 33
+        width: 29
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 80bf58f736f316e10800000000000000
+      internalID: 2189100590452570888
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      RodMask_Player_Walk_24f_128x128_0: 6717270878530463146
+      RodMask_Player_Walk_24f_128x128_1: -188180477777063560
+      RodMask_Player_Walk_24f_128x128_10: -7648535145574869013
+      RodMask_Player_Walk_24f_128x128_11: 1499461241684843028
+      RodMask_Player_Walk_24f_128x128_12: 4060827984977594582
+      RodMask_Player_Walk_24f_128x128_13: 5358333632204401996
+      RodMask_Player_Walk_24f_128x128_14: -7891921567413782940
+      RodMask_Player_Walk_24f_128x128_15: 9135946832916255496
+      RodMask_Player_Walk_24f_128x128_16: -8781934206223612260
+      RodMask_Player_Walk_24f_128x128_17: -5024891478443383078
+      RodMask_Player_Walk_24f_128x128_18: 8189231485201532232
+      RodMask_Player_Walk_24f_128x128_19: 2785724410064563112
+      RodMask_Player_Walk_24f_128x128_2: 6888954845762102539
+      RodMask_Player_Walk_24f_128x128_20: -1083546920864433801
+      RodMask_Player_Walk_24f_128x128_21: 8077080417654065555
+      RodMask_Player_Walk_24f_128x128_22: -5664510873747487803
+      RodMask_Player_Walk_24f_128x128_23: 2189100590452570888
+      RodMask_Player_Walk_24f_128x128_3: -8892947502353294912
+      RodMask_Player_Walk_24f_128x128_4: 5308439409101552612
+      RodMask_Player_Walk_24f_128x128_5: 1598118663389651771
+      RodMask_Player_Walk_24f_128x128_6: 5302820035102604049
+      RodMask_Player_Walk_24f_128x128_7: -1222140654344510744
+      RodMask_Player_Walk_24f_128x128_8: -940056012848711098
+      RodMask_Player_Walk_24f_128x128_9: -8381342263220891753
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

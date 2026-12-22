@@ -53,6 +53,7 @@ namespace StrandedAngler.Player
         [Header("Interaction Events")]
         public UnityEvent onInteractTriggered;
         public UnityEvent onJournalToggleTriggered;
+        public UnityEvent onInventoryToggleTriggered = new UnityEvent();
 
         private Rigidbody2D _rb;
         private Func<bool> _uiInputBlockChecker;
@@ -201,6 +202,11 @@ namespace StrandedAngler.Player
             if (kb.jKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)
             {
                 onJournalToggleTriggered?.Invoke();
+            }
+
+            if (kb.iKey.wasPressedThisFrame || kb.bKey.wasPressedThisFrame)
+            {
+                onInventoryToggleTriggered?.Invoke();
             }
 
             if (!uiBlocked && kb.eKey.wasPressedThisFrame)

@@ -1,0 +1,860 @@
+fileFormatVersion: 2
+guid: d275c84eb7c89ed4c81cd7d727291622
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 7791139764744190184
+    second: RodMask_Player_FishCastReel_12f_128x128_0
+  - first:
+      213: 3471525200378768817
+    second: RodMask_Player_FishCastReel_12f_128x128_1
+  - first:
+      213: -8305919227756400114
+    second: RodMask_Player_FishCastReel_12f_128x128_2
+  - first:
+      213: -6658121887436074119
+    second: RodMask_Player_FishCastReel_12f_128x128_3
+  - first:
+      213: -5404951824677065079
+    second: RodMask_Player_FishCastReel_12f_128x128_4
+  - first:
+      213: -5614828299706239833
+    second: RodMask_Player_FishCastReel_12f_128x128_5
+  - first:
+      213: 5894518390188607632
+    second: RodMask_Player_FishCastReel_12f_128x128_6
+  - first:
+      213: 730864690415500869
+    second: RodMask_Player_FishCastReel_12f_128x128_7
+  - first:
+      213: 4090265920494080135
+    second: RodMask_Player_FishCastReel_12f_128x128_8
+  - first:
+      213: 3795814717700480384
+    second: RodMask_Player_FishCastReel_12f_128x128_9
+  - first:
+      213: -2869799513962611163
+    second: RodMask_Player_FishCastReel_12f_128x128_10
+  - first:
+      213: 3221819150384530994
+    second: RodMask_Player_FishCastReel_12f_128x128_11
+  - first:
+      213: 2362520559983945349
+    second: RodMask_Player_FishCastReel_12f_128x128_12
+  - first:
+      213: 7151171723651350609
+    second: RodMask_Player_FishCastReel_12f_128x128_13
+  - first:
+      213: -1402000524208546326
+    second: RodMask_Player_FishCastReel_12f_128x128_14
+  - first:
+      213: -6289194172339496048
+    second: RodMask_Player_FishCastReel_12f_128x128_15
+  - first:
+      213: 2013593766231684656
+    second: RodMask_Player_FishCastReel_12f_128x128_16
+  - first:
+      213: -1722806269691375157
+    second: RodMask_Player_FishCastReel_12f_128x128_17
+  - first:
+      213: -947728870022914808
+    second: RodMask_Player_FishCastReel_12f_128x128_18
+  - first:
+      213: -4475955063637526856
+    second: RodMask_Player_FishCastReel_12f_128x128_19
+  - first:
+      213: 1929405179639845628
+    second: RodMask_Player_FishCastReel_12f_128x128_20
+  - first:
+      213: 4202580033491724676
+    second: RodMask_Player_FishCastReel_12f_128x128_21
+  - first:
+      213: 4818330681018761446
+    second: RodMask_Player_FishCastReel_12f_128x128_22
+  - first:
+      213: -8048617389773721844
+    second: RodMask_Player_FishCastReel_12f_128x128_23
+  - first:
+      213: -4278996134615052616
+    second: RodMask_Player_FishCastReel_12f_128x128_24
+  - first:
+      213: -3278127011479726167
+    second: RodMask_Player_FishCastReel_12f_128x128_25
+  - first:
+      213: 8035499875199303739
+    second: RodMask_Player_FishCastReel_12f_128x128_26
+  - first:
+      213: -6376372697907480367
+    second: RodMask_Player_FishCastReel_12f_128x128_27
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 0
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 0
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_0
+      rect:
+        serializedVersion: 2
+        x: 27
+        y: 73
+        width: 44
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8e87ff83650bf1c60800000000000000
+      internalID: 7791139764744190184
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_1
+      rect:
+        serializedVersion: 2
+        x: 181
+        y: 96
+        width: 23
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1bda46dd6c55d2030800000000000000
+      internalID: 3471525200378768817
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_2
+      rect:
+        serializedVersion: 2
+        x: 203
+        y: 65
+        width: 26
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e023e7018727bbc80800000000000000
+      internalID: -8305919227756400114
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_3
+      rect:
+        serializedVersion: 2
+        x: 75
+        y: 75
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9739e1c6b699993a0800000000000000
+      internalID: -6658121887436074119
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_4
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 75
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 98e260eb3f0cdf4b0800000000000000
+      internalID: -5404951824677065079
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_5
+      rect:
+        serializedVersion: 2
+        x: 323
+        y: 71
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7a4f239f86f1412b0800000000000000
+      internalID: -5614828299706239833
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_6
+      rect:
+        serializedVersion: 2
+        x: 337
+        y: 45
+        width: 46
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0980331de398dc150800000000000000
+      internalID: 5894518390188607632
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_7
+      rect:
+        serializedVersion: 2
+        x: 451
+        y: 75
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 54e771b409d842a00800000000000000
+      internalID: 730864690415500869
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_8
+      rect:
+        serializedVersion: 2
+        x: 465
+        y: 51
+        width: 42
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7809febfe2b83c830800000000000000
+      internalID: 4090265920494080135
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_9
+      rect:
+        serializedVersion: 2
+        x: 581
+        y: 77
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 08d9cb9ef517da430800000000000000
+      internalID: 3795814717700480384
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_10
+      rect:
+        serializedVersion: 2
+        x: 589
+        y: 43
+        width: 44
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 52e7ba10c8c6c28d0800000000000000
+      internalID: -2869799513962611163
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_11
+      rect:
+        serializedVersion: 2
+        x: 595
+        y: 77
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2368835827336bc20800000000000000
+      internalID: 3221819150384530994
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_12
+      rect:
+        serializedVersion: 2
+        x: 705
+        y: 73
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5866660aeeb59c020800000000000000
+      internalID: 2362520559983945349
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_13
+      rect:
+        serializedVersion: 2
+        x: 717
+        y: 43
+        width: 44
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1508e0c4bc01e3360800000000000000
+      internalID: 7151171723651350609
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_14
+      rect:
+        serializedVersion: 2
+        x: 719
+        y: 75
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aed53ab83f71b8ce0800000000000000
+      internalID: -1402000524208546326
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_15
+      rect:
+        serializedVersion: 2
+        x: 831
+        y: 73
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09b5f3ac83b48b8a0800000000000000
+      internalID: -6289194172339496048
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_16
+      rect:
+        serializedVersion: 2
+        x: 841
+        y: 37
+        width: 48
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0363e26acd8b1fb10800000000000000
+      internalID: 2013593766231684656
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_17
+      rect:
+        serializedVersion: 2
+        x: 965
+        y: 77
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc1da3653dc5718e0800000000000000
+      internalID: -1722806269691375157
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_18
+      rect:
+        serializedVersion: 2
+        x: 973
+        y: 43
+        width: 44
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 80dd6ee2d9df8d2f0800000000000000
+      internalID: -947728870022914808
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_19
+      rect:
+        serializedVersion: 2
+        x: 979
+        y: 77
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8b63641959632e1c0800000000000000
+      internalID: -4475955063637526856
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_20
+      rect:
+        serializedVersion: 2
+        x: 1083
+        y: 71
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cf25b38d9cf96ca10800000000000000
+      internalID: 1929405179639845628
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_21
+      rect:
+        serializedVersion: 2
+        x: 1087
+        y: 41
+        width: 64
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4896c643640925a30800000000000000
+      internalID: 4202580033491724676
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_22
+      rect:
+        serializedVersion: 2
+        x: 1209
+        y: 71
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6e04d7cc9362ed240800000000000000
+      internalID: 4818330681018761446
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_23
+      rect:
+        serializedVersion: 2
+        x: 1223
+        y: 55
+        width: 56
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0f618d90219d4090800000000000000
+      internalID: -8048617389773721844
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_24
+      rect:
+        serializedVersion: 2
+        x: 1337
+        y: 71
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8be0009cfa3fd94c0800000000000000
+      internalID: -4278996134615052616
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_25
+      rect:
+        serializedVersion: 2
+        x: 1351
+        y: 55
+        width: 56
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a75320f9d0c182d0800000000000000
+      internalID: -3278127011479726167
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_26
+      rect:
+        serializedVersion: 2
+        x: 1469
+        y: 73
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3043f50094d38f60800000000000000
+      internalID: 8035499875199303739
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RodMask_Player_FishCastReel_12f_128x128_27
+      rect:
+        serializedVersion: 2
+        x: 1481
+        y: 49
+        width: 54
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d8b9b190d29287a0800000000000000
+      internalID: -6376372697907480367
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      RodMask_Player_FishCastReel_12f_128x128_0: 7791139764744190184
+      RodMask_Player_FishCastReel_12f_128x128_1: 3471525200378768817
+      RodMask_Player_FishCastReel_12f_128x128_10: -2869799513962611163
+      RodMask_Player_FishCastReel_12f_128x128_11: 3221819150384530994
+      RodMask_Player_FishCastReel_12f_128x128_12: 2362520559983945349
+      RodMask_Player_FishCastReel_12f_128x128_13: 7151171723651350609
+      RodMask_Player_FishCastReel_12f_128x128_14: -1402000524208546326
+      RodMask_Player_FishCastReel_12f_128x128_15: -6289194172339496048
+      RodMask_Player_FishCastReel_12f_128x128_16: 2013593766231684656
+      RodMask_Player_FishCastReel_12f_128x128_17: -1722806269691375157
+      RodMask_Player_FishCastReel_12f_128x128_18: -947728870022914808
+      RodMask_Player_FishCastReel_12f_128x128_19: -4475955063637526856
+      RodMask_Player_FishCastReel_12f_128x128_2: -8305919227756400114
+      RodMask_Player_FishCastReel_12f_128x128_20: 1929405179639845628
+      RodMask_Player_FishCastReel_12f_128x128_21: 4202580033491724676
+      RodMask_Player_FishCastReel_12f_128x128_22: 4818330681018761446
+      RodMask_Player_FishCastReel_12f_128x128_23: -8048617389773721844
+      RodMask_Player_FishCastReel_12f_128x128_24: -4278996134615052616
+      RodMask_Player_FishCastReel_12f_128x128_25: -3278127011479726167
+      RodMask_Player_FishCastReel_12f_128x128_26: 8035499875199303739
+      RodMask_Player_FishCastReel_12f_128x128_27: -6376372697907480367
+      RodMask_Player_FishCastReel_12f_128x128_3: -6658121887436074119
+      RodMask_Player_FishCastReel_12f_128x128_4: -5404951824677065079
+      RodMask_Player_FishCastReel_12f_128x128_5: -5614828299706239833
+      RodMask_Player_FishCastReel_12f_128x128_6: 5894518390188607632
+      RodMask_Player_FishCastReel_12f_128x128_7: 730864690415500869
+      RodMask_Player_FishCastReel_12f_128x128_8: 4090265920494080135
+      RodMask_Player_FishCastReel_12f_128x128_9: 3795814717700480384
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
