@@ -217,7 +217,7 @@ namespace StrandedAngler.UI
         {
             if (dayWeatherFsm != null) dayWeatherFsm.AutoAdvanceDays = enabled;
             if (autoDayBtnLabel != null)
-                autoDayBtnLabel.text = enabled ? "Auto Day-Cycle: ON" : "Auto Day-Cycle: OFF (Campfire)";
+                autoDayBtnLabel.text = enabled ? "Day/Night Cycle: ON (Sleep for Next Day)" : "Day/Night Cycle: PAUSED";
         }
 
         private void DisarmReset()

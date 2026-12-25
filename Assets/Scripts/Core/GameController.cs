@@ -40,6 +40,9 @@ namespace StrandedAngler.Core
         public UnityEvent onOpenInventoryRequested = new UnityEvent();
         public UnityEvent onHotbarStateChanged = new UnityEvent();
         public UnityEvent<DailySummaryReport> onDaySleepSummaryReady = new UnityEvent<DailySummaryReport>();
+        public UnityEvent onFirstCatchUpgradeTutorialRequested = new UnityEvent();
+        public UnityEvent<FishSpeciesData, CaughtFishRecord> onFirstMutantCatchStoryTrigger = new UnityEvent<FishSpeciesData, CaughtFishRecord>();
+        public UnityEvent<StoryEndingType, bool> onStoryEndingTriggered = new UnityEvent<StoryEndingType, bool>();
         public UnityEvent<string> onPromptHintChanged;
 
         private FishSpeciesData _pendingSpecies;
@@ -49,6 +52,7 @@ namespace StrandedAngler.Core
         private bool _isRodEquipped = true;
         private bool _isAwaitingDaySummaryConfirm;
         private bool _autoAdvanceBeforeSleep = true;
+        private bool _isSwitchingMode;
 
         // Per-day statistics shown on the End-of-Day Summary after sleeping in the Camper Van
         private int _todayCaught;
@@ -100,6 +104,12 @@ namespace StrandedAngler.Core
             {
                 customizationManager.onCharacterOrRodUpgraded.AddListener(TriggerPlayerUpgradeHealAura);
             }
+
+            if (dayWeatherFsm != null)
+            {
+                dayWeatherFsm.onDayChanged.AddListener(HandleAutoDayChanged);
+                dayWeatherFsm.onNightFallen.AddListener(HandleNightFallen);
+            }
         }
 
         private void OnDisable()
@@ -121,11 +131,96 @@ namespace StrandedAngler.Core
             {
                 customizationManager.onCharacterOrRodUpgraded.RemoveListener(TriggerPlayerUpgradeHealAura);
             }
+
+            if (dayWeatherFsm != null)
+            {
+                dayWeatherFsm.onDayChanged.RemoveListener(HandleAutoDayChanged);
+                dayWeatherFsm.onNightFallen.RemoveListener(HandleNightFallen);
+            }
+        }
+
+        private void HandleNightFallen()
+        {
+            if (hudController != null && (hudController.IsTitleDashboardOpen || hudController.IsStoryIntroActive)) return;
+            onPromptHintChanged?.Invoke("Night has fallen — head left to the Camper Van and press [E] to sleep for the next day.");
+        }
+
+        private void HandleAutoDayChanged(int newDay)
+        {
+            if (_isSwitchingMode || customizationManager == null || dayWeatherFsm == null) return;
+            if (hudController != null && (hudController.IsTitleDashboardOpen || hudController.IsStoryIntroActive)) return;
+
+            // Story Mode ends cleanly the moment Day 50 arrives — never allow Day 51+!
+            if (customizationManager.ActiveGameMode == GameModeType.Story &&
+                newDay >= CustomizationManager.StoryMaxDays)
+            {
+                _isSwitchingMode = true;
+                dayWeatherFsm.LoadState(CustomizationManager.StoryMaxDays, dayWeatherFsm.CurrentWeather);
+                _isSwitchingMode = false;
+                customizationManager.SaveModeDayState(GameModeType.Story, CustomizationManager.StoryMaxDays, dayWeatherFsm.CurrentWeather);
+
+                int haze = ecoHorrorManager != null ? ecoHorrorManager.EcosystemCorruption : customizationManager.State.ecosystemCorruption;
+                TriggerStoryEnding(customizationManager.EvaluateStoryEnding(haze), earlyFogSwallow: false);
+                return;
+            }
+
+            customizationManager.SaveModeDayState(customizationManager.ActiveGameMode, newDay, dayWeatherFsm.CurrentWeather);
+        }
+
+        /// <summary>
+        /// Switches between Story Mode and Freeplay Mode, loading that mode's own completely independent
+        /// save slot (Day, Weather, Rod, Stats, Coins, Inventory, Journal, and Lake Haze).
+        /// </summary>
+        public void ActivateGameMode(GameModeType mode)
+        {
+            if (customizationManager == null) return;
+            _isSwitchingMode = true;
+            _isAwaitingDaySummaryConfirm = false;
+            ClearHeldFish();
+            if (fishingController != null && fishingController.IsBusy)
+            {
+                fishingController.CancelFishing();
+            }
+            playerController?.SetFishingLock(false);
+            ResetDailyStats();
+            customizationManager.SetActiveGameMode(mode);
+
+            SaveData save = customizationManager.State;
+            if (dayWeatherFsm != null)
+            {
+                dayWeatherFsm.AutoAdvanceDays = true;
+                int modeDay = customizationManager.GetModeDayCount(mode);
+                if (mode == GameModeType.Story)
+                {
+                    modeDay = Mathf.Min(modeDay, CustomizationManager.StoryMaxDays);
+                }
+                WeatherType modeWeather = customizationManager.GetModeWeather(mode);
+                dayWeatherFsm.LoadState(modeDay, modeWeather);
+            }
+            if (ecoHorrorManager != null && save != null)
+            {
+                ecoHorrorManager.SetCorruption(save.ecosystemCorruption);
+            }
+            if (fishingController != null && save != null)
+            {
+                fishingController.ConfigureStats(customizationManager.TotalBarWidth01, customizationManager.ActiveRodIndex + 1);
+            }
+            inventoryVisual?.RefreshActiveRodAppearance(force: true);
+            _isSwitchingMode = false;
         }
 
         public void TriggerPlayerUpgradeHealAura()
         {
+            AchievementManager.RecordRodUpgradeCheck(customizationManager);
             playerController?.PlayUpgradeHealAura();
+        }
+
+        /// <summary>Places the player right beside the broken-down Camper Van & Campfire after the Story Mode prologue.</summary>
+        public void PositionPlayerByBrokenVanForStoryStart()
+        {
+            if (playerController == null) return;
+            Vector3 pos = playerController.transform.position;
+            playerController.transform.position = new Vector3(-14.5f, pos.y, pos.z);
         }
 
         private void Start()
@@ -142,7 +237,11 @@ namespace StrandedAngler.Core
 
                 if (dayWeatherFsm != null)
                 {
-                    dayWeatherFsm.LoadState(save.dayCount, (WeatherType)Mathf.Clamp(save.weatherIndex, 0, 2));
+                    _isSwitchingMode = true;
+                    dayWeatherFsm.LoadState(
+                        customizationManager.GetModeDayCount(customizationManager.ActiveGameMode),
+                        customizationManager.GetModeWeather(customizationManager.ActiveGameMode));
+                    _isSwitchingMode = false;
                 }
                 if (ecoHorrorManager != null)
                 {
@@ -152,6 +251,7 @@ namespace StrandedAngler.Core
                 {
                     fishingController.ConfigureStats(customizationManager.TotalBarWidth01, save.upgrades.rodIndex + 1);
                 }
+                AchievementManager.SyncFromExistingSave(customizationManager, fishDatabase);
             }
 
             inventoryVisual?.SetRodEquipped(_isRodEquipped);
@@ -160,6 +260,13 @@ namespace StrandedAngler.Core
 
         private void Update()
         {
+            if (dayWeatherFsm != null)
+            {
+                bool pauseTime = _isAwaitingDaySummaryConfirm ||
+                                 (hudController != null && (hudController.IsTitleDashboardOpen || hudController.IsStoryIntroActive || hudController.IsTutorialOpen));
+                dayWeatherFsm.SetTimePaused(pauseTime);
+            }
+
             if (playerController == null || fishingController == null) return;
             if (fishingController.IsBusy || _isAwaitingDaySummaryConfirm) return;
 
@@ -183,8 +290,8 @@ namespace StrandedAngler.Core
         {
             if (playerController == null || fishingController == null) return;
 
-            // Anti-overlap: prevent world [E] triggers while Shop, Journal, or Settings modal is open
-            if (hudController != null && hudController.IsBlockingWorldInteract) return;
+            // Anti-overlap: prevent world [E] triggers while modals, Title Dashboard, or Story intro sequence are active
+            if (hudController != null && (hudController.IsBlockingWorldInteract || hudController.IsStoryIntroActive)) return;
 
             if (fishingController.CurrentState == FishingMinigameController.FishingState.BiteAlert)
             {
@@ -228,39 +335,83 @@ namespace StrandedAngler.Core
         {
             if (_pendingSpecies == null || _pendingRecord == null) return;
 
+            FishSpeciesData caughtSpecies = _pendingSpecies;
+            CaughtFishRecord caughtRecord = _pendingRecord;
+
             if (customizationManager != null)
             {
-                customizationManager.State.bucket.Add(_pendingRecord);
-                customizationManager.RegisterDiscoveredSpecies(_pendingSpecies.id);
+                customizationManager.State.bucket.Add(caughtRecord);
+                customizationManager.RegisterDiscoveredSpecies(caughtSpecies.id);
                 customizationManager.SaveProgress();
             }
 
-            RecordDailyCatch(_pendingSpecies, _pendingRecord, kept: true, releaseReward: 0);
+            int discovered = customizationManager != null && customizationManager.State.discoveredSpeciesIds != null
+                ? customizationManager.State.discoveredSpeciesIds.Count
+                : 0;
+            int totalSp = fishDatabase != null && fishDatabase.AllSpecies != null ? fishDatabase.AllSpecies.Count : 20;
+            AchievementManager.RecordFishCaught(caughtSpecies, caughtRecord, discovered, totalSp);
+
+            RecordDailyCatch(caughtSpecies, caughtRecord, kept: true, releaseReward: 0);
             ClearPendingCatchAndUnlock();
+            TriggerPostCatchStoryOrTutorial(caughtSpecies, caughtRecord);
         }
 
         public void ReleaseCaughtFish()
         {
             if (_pendingSpecies == null) return;
 
+            FishSpeciesData caughtSpecies = _pendingSpecies;
+            CaughtFishRecord caughtRecord = _pendingRecord;
+
             if (ecoHorrorManager != null)
             {
-                ecoHorrorManager.RecordFishCatchAndRelease(_pendingSpecies);
+                ecoHorrorManager.RecordFishCatchAndRelease(caughtSpecies);
             }
 
-            int releaseBonus = Mathf.Max(5, _pendingSpecies.basePrice / 4);
+            int releaseBonus = Mathf.Max(5, caughtSpecies.basePrice / 4);
             if (customizationManager != null)
             {
                 customizationManager.State.releasedCount++;
                 customizationManager.State.ecosystemCorruption = ecoHorrorManager != null
                     ? ecoHorrorManager.EcosystemCorruption
                     : customizationManager.State.ecosystemCorruption;
-                customizationManager.RegisterDiscoveredSpecies(_pendingSpecies.id);
+                customizationManager.RegisterDiscoveredSpecies(caughtSpecies.id);
                 customizationManager.AddCoins(releaseBonus);
             }
 
-            RecordDailyCatch(_pendingSpecies, _pendingRecord, kept: false, releaseReward: releaseBonus);
+            int discovered = customizationManager != null && customizationManager.State.discoveredSpeciesIds != null
+                ? customizationManager.State.discoveredSpeciesIds.Count
+                : 0;
+            int totalSp = fishDatabase != null && fishDatabase.AllSpecies != null ? fishDatabase.AllSpecies.Count : 20;
+            AchievementManager.RecordFishCaught(caughtSpecies, caughtRecord, discovered, totalSp);
+            AchievementManager.RecordFishReleased(customizationManager != null ? customizationManager.State.releasedCount : 0);
+
+            RecordDailyCatch(caughtSpecies, caughtRecord, kept: false, releaseReward: releaseBonus);
             ClearPendingCatchAndUnlock();
+            TriggerPostCatchStoryOrTutorial(caughtSpecies, caughtRecord);
+        }
+
+        private void TriggerPostCatchStoryOrTutorial(FishSpeciesData species, CaughtFishRecord record)
+        {
+            bool isMutant = (record != null && record.isMutated) || (species != null && species.isMutant);
+            if (isMutant &&
+                customizationManager != null &&
+                customizationManager.ActiveGameMode == GameModeType.Story &&
+                !customizationManager.HasSeenMutantDoubtScene)
+            {
+                onFirstMutantCatchStoryTrigger?.Invoke(species, record);
+                return;
+            }
+
+            CheckTriggerFirstCatchUpgradeTutorial();
+        }
+
+        private void CheckTriggerFirstCatchUpgradeTutorial()
+        {
+            if (customizationManager != null && !customizationManager.HasSeenUpgradeTutorial)
+            {
+                onFirstCatchUpgradeTutorialRequested?.Invoke();
+            }
         }
 
         private void RecordDailyCatch(FishSpeciesData species, CaughtFishRecord record, bool kept, int releaseReward)
@@ -323,6 +474,7 @@ namespace StrandedAngler.Core
                 soldFishCount++;
                 customizationManager.State.soldCount++;
                 FishSpeciesData species = fishDatabase.GetById(rec.speciesId);
+                customizationManager.RecordFishSoldForWandererMission(species, rec);
                 if (ecoHorrorManager != null)
                 {
                     ecoHorrorManager.RecordFishSoldToWanderer(species);
@@ -342,7 +494,71 @@ namespace StrandedAngler.Core
             _todaySold += soldFishCount;
             _todayCoinsEarned += totalEarned;
             customizationManager.AddCoins(totalEarned);
+            CheckEarlyBadEndingFromFog();
             return totalEarned;
+        }
+
+        public bool ClaimActiveWandererMission(out WandererMissionDefinition claimed, out int rewardCoins, out int hazePenalty)
+        {
+            claimed = null;
+            rewardCoins = 0;
+            hazePenalty = 0;
+            if (customizationManager == null) return false;
+
+            if (!customizationManager.TryClaimWandererMission(out claimed, out rewardCoins, out hazePenalty))
+                return false;
+
+            _todayCoinsEarned += rewardCoins;
+            if (ecoHorrorManager != null && hazePenalty > 0)
+            {
+                ecoHorrorManager.SetCorruption(ecoHorrorManager.EcosystemCorruption + hazePenalty);
+                customizationManager.State.ecosystemCorruption = ecoHorrorManager.EcosystemCorruption;
+                customizationManager.SaveProgress();
+            }
+
+            CheckEarlyBadEndingFromFog();
+            return true;
+        }
+
+        private void CheckEarlyBadEndingFromFog()
+        {
+            if (customizationManager == null || customizationManager.ActiveGameMode != GameModeType.Story) return;
+            if (customizationManager.HasReachedStoryEnding) return;
+
+            int haze = ecoHorrorManager != null ? ecoHorrorManager.EcosystemCorruption : customizationManager.State.ecosystemCorruption;
+            if (haze >= 100)
+            {
+                TriggerStoryEnding(StoryEndingType.BadSwallowedByFog, earlyFogSwallow: true);
+            }
+        }
+
+        public bool TriggerStoryEndingIfAtDayCap()
+        {
+            if (customizationManager == null || customizationManager.ActiveGameMode != GameModeType.Story) return false;
+            if (dayWeatherFsm == null || dayWeatherFsm.DayCount < CustomizationManager.StoryMaxDays) return false;
+
+            _isSwitchingMode = true;
+            dayWeatherFsm.LoadState(CustomizationManager.StoryMaxDays, dayWeatherFsm.CurrentWeather);
+            _isSwitchingMode = false;
+            customizationManager.SaveModeDayState(GameModeType.Story, CustomizationManager.StoryMaxDays, dayWeatherFsm.CurrentWeather);
+
+            int haze = ecoHorrorManager != null ? ecoHorrorManager.EcosystemCorruption : customizationManager.State.ecosystemCorruption;
+            TriggerStoryEnding(customizationManager.EvaluateStoryEnding(haze), earlyFogSwallow: false);
+            return true;
+        }
+
+        private void TriggerStoryEnding(StoryEndingType ending, bool earlyFogSwallow)
+        {
+            if (fishingController != null && fishingController.IsBusy)
+            {
+                fishingController.CancelFishing();
+            }
+            if (dayWeatherFsm != null)
+            {
+                dayWeatherFsm.AutoAdvanceDays = false;
+            }
+            playerController?.SetFishingLock(true);
+            onStoryEndingTriggered?.Invoke(ending, earlyFogSwallow);
         }
 
         public bool ToggleFishCollectionLock(int bucketIndex)
@@ -377,6 +593,7 @@ namespace StrandedAngler.Core
 
             bucket.RemoveAt(bucketIndex);
             customizationManager.State.soldCount++;
+            customizationManager.RecordFishSoldForWandererMission(soldSpecies, rec);
 
             if (ecoHorrorManager != null)
             {
@@ -387,6 +604,7 @@ namespace StrandedAngler.Core
             _todaySold++;
             _todayCoinsEarned += earnedCoins;
             customizationManager.AddCoins(earnedCoins);
+            CheckEarlyBadEndingFromFog();
             return true;
         }
 
@@ -421,6 +639,7 @@ namespace StrandedAngler.Core
             _todayReleased++;
             _todayCoinsEarned += rewardCoins;
             customizationManager.AddCoins(rewardCoins);
+            AchievementManager.RecordFishReleased(customizationManager.State.releasedCount);
             return true;
         }
 
@@ -526,7 +745,7 @@ namespace StrandedAngler.Core
             FishSpeciesData rolled = fishDatabase != null ? fishDatabase.RollSpawn(weather, luck, corruption) : null;
             if (rolled == null) return;
 
-            CaughtFishRecord record = fishDatabase.GenerateCatchInstance(rolled, sellBonus);
+            CaughtFishRecord record = fishDatabase.GenerateCatchInstance(rolled, sellBonus, corruption);
             ClearHeldFish();
             _isRodEquipped = true;
             inventoryVisual?.SetRodEquipped(true);
@@ -539,6 +758,7 @@ namespace StrandedAngler.Core
         private void OpenWandererInteraction()
         {
             if (ecoHorrorManager == null) return;
+            customizationManager?.RecordWandererInteraction();
             int day = dayWeatherFsm != null ? dayWeatherFsm.DayCount : 1;
             DialogueNodeData node = ecoHorrorManager.GetGreetingNode(day);
             if (node != null) onOpenWandererDialogue?.Invoke(node);
@@ -547,6 +767,21 @@ namespace StrandedAngler.Core
         private void RestUntilNextDay()
         {
             if (dayWeatherFsm == null || _isAwaitingDaySummaryConfirm) return;
+
+            // Story Mode never advances past Day 50 — resting at Day 50+ immediately triggers the finale!
+            if (customizationManager != null &&
+                customizationManager.ActiveGameMode == GameModeType.Story &&
+                dayWeatherFsm.DayCount >= CustomizationManager.StoryMaxDays)
+            {
+                _isSwitchingMode = true;
+                dayWeatherFsm.LoadState(CustomizationManager.StoryMaxDays, dayWeatherFsm.CurrentWeather);
+                _isSwitchingMode = false;
+                customizationManager.SaveModeDayState(GameModeType.Story, CustomizationManager.StoryMaxDays, dayWeatherFsm.CurrentWeather);
+
+                int haze = ecoHorrorManager != null ? ecoHorrorManager.EcosystemCorruption : customizationManager.State.ecosystemCorruption;
+                TriggerStoryEnding(customizationManager.EvaluateStoryEnding(haze), earlyFogSwallow: false);
+                return;
+            }
 
             _isAwaitingDaySummaryConfirm = true;
             _autoAdvanceBeforeSleep = dayWeatherFsm.AutoAdvanceDays;
@@ -560,9 +795,9 @@ namespace StrandedAngler.Core
                 _ => WeatherType.Rainstorm
             };
 
-            int totalSpecies = fishDatabase != null && fishDatabase.AllSpecies != null
+            int totalSpecies = fishDatabase != null && fishDatabase.AllSpecies != null && fishDatabase.AllSpecies.Count > 0
                 ? fishDatabase.AllSpecies.Count
-                : 8;
+                : 20;
 
             var report = new DailySummaryReport
             {
@@ -599,13 +834,32 @@ namespace StrandedAngler.Core
             _isAwaitingDaySummaryConfirm = false;
             dayWeatherFsm.AutoAdvanceDays = _autoAdvanceBeforeSleep;
             ResetDailyStats();
+
+            // When Day 50 arrives in Story Mode, clamp cleanly at Day 50 and immediately trigger the Story Ending!
+            if (customizationManager != null &&
+                customizationManager.ActiveGameMode == GameModeType.Story &&
+                dayWeatherFsm.DayCount + 1 >= CustomizationManager.StoryMaxDays)
+            {
+                _isSwitchingMode = true;
+                dayWeatherFsm.LoadState(CustomizationManager.StoryMaxDays, dayWeatherFsm.CurrentWeather);
+                _isSwitchingMode = false;
+                customizationManager.SaveModeDayState(GameModeType.Story, CustomizationManager.StoryMaxDays, dayWeatherFsm.CurrentWeather);
+
+                int haze = ecoHorrorManager != null ? ecoHorrorManager.EcosystemCorruption : customizationManager.State.ecosystemCorruption;
+                TriggerStoryEnding(customizationManager.EvaluateStoryEnding(haze), earlyFogSwallow: false);
+                return;
+            }
+
+            _isSwitchingMode = true;
             dayWeatherFsm.AdvanceToNextDay();
+            _isSwitchingMode = false;
 
             if (customizationManager != null)
             {
-                customizationManager.State.dayCount = dayWeatherFsm.DayCount;
-                customizationManager.State.weatherIndex = (int)dayWeatherFsm.CurrentWeather;
-                customizationManager.SaveProgress();
+                customizationManager.SaveModeDayState(
+                    customizationManager.ActiveGameMode,
+                    dayWeatherFsm.DayCount,
+                    dayWeatherFsm.CurrentWeather);
             }
 
             onPromptHintChanged?.Invoke($"Good morning! Day {dayWeatherFsm.DayCount} begins — Weather: {dayWeatherFsm.CurrentWeather}");

@@ -207,7 +207,7 @@ namespace StrandedAngler.EditorTools
             // 7c. Top HUD Texts (offset cleanly to the right of the 3-Line Hamburger button)
             TMP_Text topLeft = CreateText(canvasObj.transform, "DayWeatherText", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(98, -32), new Vector2(780, 40), "Day 1 | Autumn | Lake Haze: 0%", 25, TextAlignmentOptions.Left);
             TMP_Text statsHud = CreateText(canvasObj.transform, "StatsHudText", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(98, -68), new Vector2(860, 32), "Rod: Driftwood Rod | Luck 10% | Focus Bar 18%", 19, TextAlignmentOptions.Left);
-            TMP_Text topRight = CreateText(canvasObj.transform, "CoinsBucketText", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-36, -32), new Vector2(760, 40), "Coins: 0g | Bucket: 0 | Journal: 0/8", 25, TextAlignmentOptions.Right);
+            TMP_Text topRight = CreateText(canvasObj.transform, "CoinsBucketText", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-36, -32), new Vector2(760, 40), "Coins: 0g | Bucket: 0 | Journal: 0/20", 25, TextAlignmentOptions.Right);
             TMP_Text bottomPrompt = CreateText(canvasObj.transform, "BottomPromptText", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 36), new Vector2(1400, 40), "Move: [A/D]   Run: [Shift]   Crouch: [S]   Hop: [Space]   Interact: [E]   Top-Left [Menu]: Shop & Settings", 21, TextAlignmentOptions.Center);
             PlaceCornerText(topLeft, 0f, new Vector2(98, -32));
             PlaceCornerText(statsHud, 0f, new Vector2(98, -68));

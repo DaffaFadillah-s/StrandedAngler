@@ -50,7 +50,10 @@ namespace StrandedAngler.NPC
         private Transform _player;
         private NpcState _state = NpcState.Idle;
         private Vector3 _baseLocalPos;
+        private Vector3 _homeLocalPos;
         private float _talkBlend;
+        private bool _storyTalkingOverride;
+        private bool _storyHidden;
 
         public NpcState State => _state;
 
@@ -59,6 +62,7 @@ namespace StrandedAngler.NPC
             _sr = GetComponent<SpriteRenderer>();
             _anim = GetComponent<PixelSpriteAnimator>();
             _baseLocalPos = transform.localPosition;
+            _homeLocalPos = _baseLocalPos;
 
             var auraObj = new GameObject("Lantern_Aura");
             auraObj.transform.SetParent(transform, false);
@@ -83,9 +87,40 @@ namespace StrandedAngler.NPC
             ApplyState(talking ? NpcState.Talking : NpcState.Idle, false);
         }
 
+        public void SetStoryVisibility(bool visible)
+        {
+            _storyHidden = !visible;
+            if (_sr != null) _sr.enabled = visible;
+            if (_aura != null) _aura.enabled = visible;
+        }
+
+        public void SetStoryOverridePosition(Vector3 localPos, bool faceLeft = true)
+        {
+            _baseLocalPos = localPos;
+            transform.localPosition = localPos;
+            if (_sr != null) _sr.flipX = artFacesLeft ? !faceLeft : faceLeft;
+        }
+
+        public void RestoreHomePosition()
+        {
+            _storyTalkingOverride = false;
+            _baseLocalPos = _homeLocalPos;
+            transform.localPosition = _homeLocalPos;
+            SetStoryVisibility(true);
+            SetTalking(false);
+        }
+
+        public void SetStoryTalkingOverride(bool talking)
+        {
+            _storyTalkingOverride = talking;
+            SetTalking(talking);
+        }
+
         private void Update()
         {
-            bool shouldTalk = _hud != null && _hud.IsWandererPanelOpen;
+            if (_storyHidden) return;
+
+            bool shouldTalk = _storyTalkingOverride || (_hud != null && _hud.IsWandererPanelOpen);
             if (shouldTalk != (_state == NpcState.Talking)) SetTalking(shouldTalk);
 
             UpdateFacing();

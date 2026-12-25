@@ -540,9 +540,11 @@ namespace StrandedAngler.UI
             FishSpeciesData sp = fishDatabase != null ? fishDatabase.GetById(rec.speciesId) : null;
             Sprite fishSprite = fishDatabase != null ? fishDatabase.GetRepresentativeIcon(rec.speciesId) : null;
 
+            bool isMut = rec.isMutated || (sp != null && sp.isMutant);
             if (_detailIcon != null)
             {
                 _detailIcon.sprite = fishSprite;
+                _detailIcon.color = isMut ? new Color(0.58f, 1.0f, 0.78f, 1f) : Color.white;
                 _detailIcon.enabled = fishSprite != null;
             }
 
@@ -553,7 +555,8 @@ namespace StrandedAngler.UI
 
             if (_detailTitle != null)
             {
-                _detailTitle.text = $"{common}  <color=#{rarityHex}>[{rarity}]</color>";
+                string mutTag = isMut ? " <color=#5EF2B8>[MUTATED]</color>" : "";
+                _detailTitle.text = $"{common}{mutTag}  <color=#{rarityHex}>[{rarity}]</color>";
             }
 
             if (_detailMeta != null)
@@ -670,11 +673,14 @@ namespace StrandedAngler.UI
             iconImg.preserveAspect = true;
             iconImg.raycastTarget = false;
             Sprite sp = fishDatabase != null ? fishDatabase.GetRepresentativeIcon(rec.speciesId) : null;
+            bool isMutCard = rec.isMutated || (species != null && species.isMutant);
             iconImg.sprite = sp;
+            iconImg.color = isMutCard ? new Color(0.58f, 1.0f, 0.78f, 1f) : Color.white;
             iconImg.enabled = sp != null;
 
             // Name & Price footer
             string shortName = species != null ? species.commonName : rec.speciesId;
+            if (isMutCard) shortName = "[M] " + shortName;
             if (shortName.Length > 19) shortName = shortName.Substring(0, 17) + "..";
             TMP_Text label = CreateTmp(card.transform, "SlotLabel",
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 22f), new Vector2(174f, 40f),

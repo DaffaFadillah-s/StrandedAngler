@@ -13,8 +13,9 @@ namespace StrandedAngler.World
     public class DayWeatherFSM : MonoBehaviour
     {
         [Header("Cycle Settings")]
-        [SerializeField] private float secondsPerInGameDay = 180f;
+        [SerializeField] private float secondsPerInGameDay = 600f;
         [SerializeField] private bool autoAdvanceDays = true;
+        [SerializeField] private bool requireSleepForNextDay = true;
 
         [Header("Weather Wind Strength (Driven into WindSway2D Shader)")]
         [SerializeField] private float autumnWindStrength = 0.35f;
@@ -24,20 +25,41 @@ namespace StrandedAngler.World
         [Header("Events")]
         public UnityEvent<int> onDayChanged;
         public UnityEvent<WeatherType> onWeatherChanged;
+        public UnityEvent onNightFallen = new UnityEvent();
 
         private static readonly int GlobalWindStrengthId = Shader.PropertyToID("_WildDriftWindStrength");
 
         private int _dayCount = 1;
         private WeatherType _currentWeather = WeatherType.Autumn;
         private float _dayTimer;
+        private bool _timePaused;
+        private bool _nightEventFiredForDay;
 
         public int DayCount => _dayCount;
         public WeatherType CurrentWeather => _currentWeather;
         public float NormalizedDayProgress => Mathf.Clamp01(_dayTimer / Mathf.Max(1f, secondsPerInGameDay));
+        public bool IsNight => NormalizedDayProgress >= 0.82f;
+        public bool RequireSleepForNextDay => requireSleepForNextDay;
+        public string CurrentTimeOfDayLabel
+        {
+            get
+            {
+                float p = NormalizedDayProgress;
+                if (p < 0.30f) return "Morning";
+                if (p < 0.60f) return "Day";
+                if (p < 0.82f) return "Dusk";
+                return "Night";
+            }
+        }
         public bool AutoAdvanceDays
         {
             get => autoAdvanceDays;
             set => autoAdvanceDays = value;
+        }
+
+        public void SetTimePaused(bool paused)
+        {
+            _timePaused = paused;
         }
 
         private void Start()
@@ -49,12 +71,29 @@ namespace StrandedAngler.World
 
         private void Update()
         {
-            if (!autoAdvanceDays) return;
-            _dayTimer += Time.deltaTime;
+            if (!autoAdvanceDays || _timePaused) return;
+
+            if (_dayTimer < secondsPerInGameDay)
+            {
+                _dayTimer = Mathf.Min(secondsPerInGameDay, _dayTimer + Time.deltaTime);
+            }
+
             if (_dayTimer >= secondsPerInGameDay)
             {
-                _dayTimer -= secondsPerInGameDay;
-                AdvanceToNextDay();
+                if (requireSleepForNextDay)
+                {
+                    // Stay cleanly at Night until the player sleeps in the Camper Van!
+                    if (!_nightEventFiredForDay)
+                    {
+                        _nightEventFiredForDay = true;
+                        onNightFallen?.Invoke();
+                    }
+                }
+                else
+                {
+                    _dayTimer -= secondsPerInGameDay;
+                    AdvanceToNextDay();
+                }
             }
         }
 
@@ -63,6 +102,7 @@ namespace StrandedAngler.World
             _dayCount = Mathf.Max(1, day);
             _currentWeather = weather;
             _dayTimer = 0f;
+            _nightEventFiredForDay = false;
             ApplyWeatherShaderStrength(_currentWeather);
             onDayChanged?.Invoke(_dayCount);
             onWeatherChanged?.Invoke(_currentWeather);
@@ -72,6 +112,7 @@ namespace StrandedAngler.World
         {
             _dayCount++;
             _dayTimer = 0f;
+            _nightEventFiredForDay = false;
             RotateWeatherNaturally();
             onDayChanged?.Invoke(_dayCount);
         }

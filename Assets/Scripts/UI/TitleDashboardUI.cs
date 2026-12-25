@@ -3,30 +3,54 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
+using StrandedAngler.Core;
+using StrandedAngler.Customization;
+using StrandedAngler.Data;
 
 namespace StrandedAngler.UI
 {
     /// <summary>
-    /// Atmospheric Title & Mode Selection Dashboard displayed when starting the game.
-    /// Lets the player choose between STORY MODE (coming soon placeholder button) and FREEPLAY MODE,
-    /// or open Settings / Quit, while keeping the live lakeside forest gently visible behind a dark mist vignette.
+    /// Clean Hero Key-Art Title Dashboard:
+    ///   - Static full-bleed 16:9 key-art illustration of the Stranded Angler & Mysterious Wanderer
+    ///     with a soft left-side gradient scrim.
+    ///   - Left-aligned title, synopsis, and vertically stacked rounded buttons:
+    ///     Continue Story -> New Game -> Freeplay -> Settings -> Quit Game.
     /// </summary>
     public class TitleDashboardUI : MonoBehaviour
     {
         [Header("References")]
         [SerializeField] private GameHUDController hudController;
+        [SerializeField] private AchievementsModalUI achievementsModalUi;
+
+        [Header("Static Hero Key-Art Illustration")]
+        [SerializeField] private Sprite heroIllustrationSprite;
 
         [Header("Events")]
         public UnityEvent onFreeplayStarted = new UnityEvent();
+        public UnityEvent<bool> onStoryModeSelected = new UnityEvent<bool>();
+        public UnityEvent onNewStoryGameRequested = new UnityEvent();
 
         private bool _built;
         private bool _isOpen = true;
         private bool _isFadingOut;
+        private bool _newGameArmed;
+        private float _newGameArmTimer;
 
         private CanvasGroup _rootGroup;
-        private RectTransform _contentRoot;
+        private Image _heroIllustImg;
+        private TMP_Text _pillBadgeText;
+        private Button _continueBtn;
+        private TMP_Text _continueBtnLabel;
+        private TMP_Text _newGameBtnLabel;
+        private Image _newGameBtnBg;
+        private TMP_Text _freeplayBtnLabel;
+        private TMP_Text _achievementsBtnLabel;
         private TMP_Text _statusNoticeText;
         private Coroutine _fadeRoutine;
+
+        private Sprite _roundedRectSprite;
+        private Sprite _circleSprite;
+        private Sprite _leftScrimSprite;
 
         public bool IsOpen => _isOpen;
 
@@ -35,6 +59,16 @@ namespace StrandedAngler.UI
             if (hudController == null) hudController = FindAnyObjectByType<GameHUDController>();
             EnsureBuilt();
             ShowImmediate();
+        }
+
+        private void Update()
+        {
+            if (!_isOpen || !_newGameArmed) return;
+            _newGameArmTimer -= Time.unscaledDeltaTime;
+            if (_newGameArmTimer <= 0f)
+            {
+                DisarmNewGameConfirm();
+            }
         }
 
         public void ShowImmediate()
@@ -47,6 +81,7 @@ namespace StrandedAngler.UI
             }
             _isOpen = true;
             _isFadingOut = false;
+            DisarmNewGameConfirm();
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
 
@@ -56,29 +91,130 @@ namespace StrandedAngler.UI
                 _rootGroup.interactable = true;
                 _rootGroup.blocksRaycasts = true;
             }
-            if (_contentRoot != null)
+            if (_heroIllustImg != null && heroIllustrationSprite != null)
             {
-                _contentRoot.localScale = Vector3.one;
+                _heroIllustImg.sprite = heroIllustrationSprite;
+                _heroIllustImg.color = Color.white;
             }
             if (_statusNoticeText != null)
             {
-                _statusNoticeText.text = "Select a game mode to begin.";
+                _statusNoticeText.text = "";
+            }
+            RefreshStoryProgressVisuals();
+        }
+
+        public void RefreshStoryProgressVisuals()
+        {
+            CustomizationManager cm = FindAnyObjectByType<CustomizationManager>();
+            FishDatabase db = FindAnyObjectByType<FishDatabase>();
+            AchievementManager.SyncFromExistingSave(cm, db);
+
+            bool prologueDone = cm != null && cm.HasCompletedStoryPrologue;
+            int storyDay = cm != null ? cm.GetModeDayCount(GameModeType.Story) : 1;
+            int storyChapter = cm != null ? cm.CurrentStoryChapter : 1;
+            int freeplayDay = cm != null ? cm.GetModeDayCount(GameModeType.Freeplay) : 1;
+            bool storyCompleted = cm != null && (cm.HasReachedStoryEnding || storyDay >= CustomizationManager.StoryMaxDays);
+
+            if (_pillBadgeText != null)
+            {
+                if (storyCompleted)
+                    _pillBadgeText.text = $"STORY COMPLETED  •  ENDINGS: {AchievementManager.UnlockedEndingsCount}/{AchievementManager.TotalEndingsCount}";
+                else if (prologueDone)
+                    _pillBadgeText.text = $"STORY  •  CHAPTER {storyChapter}  •  DAY {storyDay}/50";
+                else
+                    _pillBadgeText.text = "COZY-HORROR FISHING  •  WILD DRIFT";
+            }
+
+            // Once Story Mode is completed, hide Continue Story so only New Game is offered for Story!
+            if (_continueBtn != null)
+            {
+                _continueBtn.gameObject.SetActive(!storyCompleted);
+            }
+
+            if (_continueBtnLabel != null)
+            {
+                _continueBtnLabel.text = prologueDone
+                    ? $"Continue Story  (Ch.{storyChapter})"
+                    : "Continue  /  Start Story";
+            }
+
+            if (_freeplayBtnLabel != null)
+            {
+                _freeplayBtnLabel.text = $"Freeplay  (Day {freeplayDay})";
+            }
+
+            if (_achievementsBtnLabel != null)
+            {
+                _achievementsBtnLabel.text = $"Achievements  ({AchievementManager.UnlockedTotalCount}/{AchievementManager.TotalCount})";
+            }
+
+            if (!_newGameArmed)
+            {
+                if (_newGameBtnLabel != null) _newGameBtnLabel.text = "New Game";
+                if (_newGameBtnBg != null)
+                {
+                    _newGameBtnBg.color = storyCompleted
+                        ? new Color(0.91f, 0.22f, 0.34f, 1f)
+                        : new Color(0.12f, 0.16f, 0.26f, 0.88f);
+                }
             }
         }
 
-        public void OnClickStoryMode()
+        // ---- Button Actions ----
+
+        public void OnClickContinueStory()
         {
             if (!_isOpen || _isFadingOut) return;
-            if (_statusNoticeText != null)
+            DisarmNewGameConfirm();
+            _isFadingOut = true;
+            if (_fadeRoutine != null) StopCoroutine(_fadeRoutine);
+            _fadeRoutine = StartCoroutine(FadeOutAndInvoke(() => onStoryModeSelected?.Invoke(false)));
+        }
+
+        public void OnClickNewGame()
+        {
+            if (!_isOpen || _isFadingOut) return;
+
+            CustomizationManager cm = FindAnyObjectByType<CustomizationManager>();
+            int storyDay = cm != null ? cm.GetModeDayCount(GameModeType.Story) : 1;
+            bool storyCompleted = cm != null && (cm.HasReachedStoryEnding || storyDay >= CustomizationManager.StoryMaxDays);
+            bool hasUnfinishedStorySave = cm != null && cm.HasCompletedStoryPrologue && !storyCompleted;
+
+            if (hasUnfinishedStorySave && !_newGameArmed)
             {
-                _statusNoticeText.text =
-                    "<color=#F5D76E>Story Mode is coming soon!</color>  Choose <color=#49E29A><b>FREEPLAY MODE</b></color> to explore & fish right now.";
+                _newGameArmed = true;
+                _newGameArmTimer = 4.0f;
+                if (_newGameBtnBg != null) _newGameBtnBg.color = new Color(0.84f, 0.24f, 0.28f, 0.96f);
+                if (_newGameBtnLabel != null) _newGameBtnLabel.text = "Confirm New Game?";
+                if (_statusNoticeText != null)
+                    _statusNoticeText.text = "<color=#FF9E80>Click New Game again within 4s to restart Story Mode from Day 1 (Freeplay & Achievements stay safe).</color>";
+                return;
+            }
+
+            DisarmNewGameConfirm();
+            _isFadingOut = true;
+            if (_fadeRoutine != null) StopCoroutine(_fadeRoutine);
+            _fadeRoutine = StartCoroutine(FadeOutAndInvoke(() => onNewStoryGameRequested?.Invoke()));
+        }
+
+        public void OnClickOpenAchievements()
+        {
+            if (!_isOpen || _isFadingOut) return;
+            DisarmNewGameConfirm();
+            if (achievementsModalUi != null)
+            {
+                achievementsModalUi.OpenModal();
+            }
+            else
+            {
+                hudController?.OnClickOpenAchievements();
             }
         }
 
         public void OnClickFreeplayMode()
         {
             if (!_isOpen || _isFadingOut) return;
+            DisarmNewGameConfirm();
             _isFadingOut = true;
             if (_fadeRoutine != null) StopCoroutine(_fadeRoutine);
             _fadeRoutine = StartCoroutine(FadeOutToFreeplayCoroutine());
@@ -87,6 +223,7 @@ namespace StrandedAngler.UI
         public void OnClickOpenSettingsFromTitle()
         {
             if (!_isOpen || _isFadingOut) return;
+            DisarmNewGameConfirm();
             hudController?.OnClickMenuOpenSettings();
         }
 
@@ -99,6 +236,14 @@ namespace StrandedAngler.UI
 #endif
         }
 
+        private void DisarmNewGameConfirm()
+        {
+            _newGameArmed = false;
+            _newGameArmTimer = 0f;
+            if (_newGameBtnBg != null) _newGameBtnBg.color = new Color(0.12f, 0.16f, 0.26f, 0.88f);
+            if (_newGameBtnLabel != null) _newGameBtnLabel.text = "New Game";
+        }
+
         private IEnumerator FadeOutToFreeplayCoroutine()
         {
             if (_rootGroup != null)
@@ -107,22 +252,16 @@ namespace StrandedAngler.UI
                 _rootGroup.blocksRaycasts = false;
             }
 
-            // Reveal gameplay HUD right as the dashboard begins fading out
             _isOpen = false;
             onFreeplayStarted?.Invoke();
 
-            const float duration = 0.45f;
+            const float duration = 0.42f;
             float elapsed = 0f;
             while (elapsed < duration)
             {
                 elapsed += Time.unscaledDeltaTime;
                 float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
                 if (_rootGroup != null) _rootGroup.alpha = 1f - t;
-                if (_contentRoot != null)
-                {
-                    float s = Mathf.Lerp(1f, 1.05f, t);
-                    _contentRoot.localScale = new Vector3(s, s, 1f);
-                }
                 yield return null;
             }
 
@@ -131,13 +270,40 @@ namespace StrandedAngler.UI
             gameObject.SetActive(false);
         }
 
+        private IEnumerator FadeOutAndInvoke(UnityAction afterFade)
+        {
+            if (_rootGroup != null)
+            {
+                _rootGroup.interactable = false;
+                _rootGroup.blocksRaycasts = false;
+            }
+
+            const float duration = 0.38f;
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
+                if (_rootGroup != null) _rootGroup.alpha = 1f - t;
+                yield return null;
+            }
+
+            if (_rootGroup != null) _rootGroup.alpha = 0f;
+            _isOpen = false;
+            _isFadingOut = false;
+            gameObject.SetActive(false);
+            afterFade?.Invoke();
+        }
+
         // -------------------------------------------------------------------------
-        // Clean Self-Contained Title Dashboard Layout
+        // Clean Static Key-Art Hero Layout + Vertically Stacked Left Menu
         // -------------------------------------------------------------------------
         private void EnsureBuilt()
         {
             if (_built) return;
             _built = true;
+
+            EnsureProceduralSprites();
 
             RectTransform rt = GetComponent<RectTransform>();
             if (rt != null)
@@ -148,10 +314,9 @@ namespace StrandedAngler.UI
                 rt.offsetMax = Vector2.zero;
             }
 
-            // Atmospheric translucent midnight mist backdrop so the live lakeside forest peeks softly behind!
-            Image backdrop = GetComponent<Image>();
-            if (backdrop == null) backdrop = gameObject.AddComponent<Image>();
-            backdrop.color = new Color(0.03f, 0.05f, 0.12f, 0.78f);
+            Image rootBg = GetComponent<Image>();
+            if (rootBg == null) rootBg = gameObject.AddComponent<Image>();
+            rootBg.color = new Color(0.03f, 0.04f, 0.08f, 1f);
 
             _rootGroup = GetComponent<CanvasGroup>();
             if (_rootGroup == null) _rootGroup = gameObject.AddComponent<CanvasGroup>();
@@ -159,165 +324,193 @@ namespace StrandedAngler.UI
             for (int i = transform.childCount - 1; i >= 0; i--)
                 Destroy(transform.GetChild(i).gameObject);
 
-            // Centered content wrapper for smooth fade/scale animation
-            GameObject content = new GameObject("DashboardContent", typeof(RectTransform));
-            content.transform.SetParent(transform, false);
-            _contentRoot = content.GetComponent<RectTransform>();
-            _contentRoot.anchorMin = new Vector2(0.5f, 0.5f);
-            _contentRoot.anchorMax = new Vector2(0.5f, 0.5f);
-            _contentRoot.anchoredPosition = Vector2.zero;
-            _contentRoot.sizeDelta = new Vector2(960f, 640f);
+            // 1. Static Full-Screen 16:9 Key-Art Illustration (aspect-preserved cover fill, zero motion)
+            GameObject illustObj = new GameObject("HeroKeyArtIllustration", typeof(RectTransform), typeof(Image), typeof(AspectRatioFitter));
+            illustObj.transform.SetParent(transform, false);
+            StretchFill(illustObj.GetComponent<RectTransform>());
+            _heroIllustImg = illustObj.GetComponent<Image>();
+            _heroIllustImg.sprite = heroIllustrationSprite;
+            _heroIllustImg.color = heroIllustrationSprite != null ? Color.white : new Color(0.05f, 0.07f, 0.14f, 1f);
+            _heroIllustImg.raycastTarget = false;
+            AspectRatioFitter arf = illustObj.GetComponent<AspectRatioFitter>();
+            arf.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            arf.aspectRatio = 16f / 9f;
 
-            // ---- Title Emblem ----
-            TMP_Text preTitle = CreateTmp(_contentRoot, "PreTitle", new Vector2(0f, 258f), new Vector2(820f, 28f),
-                "A  COZY - HORROR  FISHING  ADVENTURE", 14, TextAlignmentOptions.Center);
-            preTitle.color = new Color(0.68f, 0.80f, 0.94f, 0.88f);
-            preTitle.fontStyle = FontStyles.Bold;
+            // 2. Smooth Left-to-Right Dark Gradient Scrim (left text readable, right artwork vibrant!)
+            GameObject scrimObj = new GameObject("LeftGradientScrim", typeof(RectTransform), typeof(Image));
+            scrimObj.transform.SetParent(transform, false);
+            StretchFill(scrimObj.GetComponent<RectTransform>());
+            Image scrimImg = scrimObj.GetComponent<Image>();
+            scrimImg.sprite = _leftScrimSprite;
+            scrimImg.color = Color.white;
+            scrimImg.raycastTarget = false;
 
-            TMP_Text title = CreateTmp(_contentRoot, "GameTitle", new Vector2(0f, 206f), new Vector2(900f, 72f),
-                "STRANDED ANGLER", 58, TextAlignmentOptions.Center);
-            title.color = new Color(0.98f, 0.88f, 0.66f, 1f);
-            title.fontStyle = FontStyles.Bold;
+            // 3. LEFT-ALIGNED VERTICAL MENU COLUMN (Centered vertically on left, works at every resolution!)
+            GameObject colObj = new GameObject("LeftMenuColumn", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            colObj.transform.SetParent(transform, false);
+            RectTransform colRt = colObj.GetComponent<RectTransform>();
+            colRt.anchorMin = new Vector2(0f, 0.5f);
+            colRt.anchorMax = new Vector2(0f, 0.5f);
+            colRt.pivot = new Vector2(0f, 0.5f);
+            colRt.anchoredPosition = new Vector2(96f, 0f);
+            colRt.sizeDelta = new Vector2(560f, 760f);
 
-            TMP_Text subTitle = CreateTmp(_contentRoot, "GameSubtitle", new Vector2(0f, 152f), new Vector2(760f, 36f),
-                "W I L D   D R I F T", 24, TextAlignmentOptions.Center);
-            subTitle.color = new Color(0.32f, 0.90f, 0.64f, 1f);
-            subTitle.fontStyle = FontStyles.Bold;
+            VerticalLayoutGroup vlg = colObj.GetComponent<VerticalLayoutGroup>();
+            vlg.childAlignment = TextAnchor.UpperLeft;
+            vlg.spacing = 14f;
+            vlg.childControlWidth = false;
+            vlg.childControlHeight = false;
+            vlg.childForceExpandWidth = false;
+            vlg.childForceExpandHeight = false;
 
-            // Thin glowing divider line under title
-            GameObject div = CreateBox(_contentRoot, "TitleDivider", new Vector2(0f, 122f), new Vector2(440f, 3f),
-                new Color(0.32f, 0.90f, 0.64f, 0.45f));
-            div.GetComponent<Image>().raycastTarget = false;
+            ContentSizeFitter csf = colObj.GetComponent<ContentSizeFitter>();
+            csf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            // ---- Two Side-by-Side Mode Cards: STORY MODE & FREEPLAY MODE ----
-            BuildModeCard(
-                parent: _contentRoot,
-                name: "StoryModeCard",
-                pos: new Vector2(-218f, -34f),
-                accentColor: new Color(0.92f, 0.54f, 0.26f, 1f),
-                badgeText: "COMING SOON",
-                badgeBg: new Color(0.56f, 0.24f, 0.24f, 1f),
-                titleText: "STORY MODE",
-                descText: "Uncover the mystery of the fogbound forest, repair your broken camper van, and survive the lake's dark secret.",
-                ctaText: "STORY MODE",
-                ctaBg: new Color(0.34f, 0.28f, 0.36f, 1f),
-                ctaLightText: true,
-                onClick: OnClickStoryMode);
+            // 3a. Frosted Glass Pill Badge
+            GameObject badgeObj = new GameObject("HeroTopPill", typeof(RectTransform), typeof(Image));
+            badgeObj.transform.SetParent(colObj.transform, false);
+            RectTransform bpRt = badgeObj.GetComponent<RectTransform>();
+            bpRt.sizeDelta = new Vector2(320f, 36f);
+            Image pillImg = badgeObj.GetComponent<Image>();
+            pillImg.sprite = _roundedRectSprite;
+            pillImg.type = Image.Type.Sliced;
+            pillImg.color = new Color(1f, 1f, 1f, 0.14f);
+            pillImg.raycastTarget = false;
 
-            BuildModeCard(
-                parent: _contentRoot,
-                name: "FreeplayModeCard",
-                pos: new Vector2(218f, -34f),
-                accentColor: new Color(0.29f, 0.89f, 0.60f, 1f),
-                badgeText: "PLAYABLE NOW",
-                badgeBg: new Color(0.14f, 0.46f, 0.34f, 1f),
-                titleText: "FREEPLAY MODE",
-                descText: "Explore the lakeside at your own pace, catch rare Nusantara fish, build your collection, and customize your fishing rod.",
-                ctaText: "PLAY FREEPLAY",
-                ctaBg: new Color(0.29f, 0.89f, 0.60f, 1f),
-                ctaLightText: false,
-                onClick: OnClickFreeplayMode);
+            GameObject dotObj = new GameObject("AccentDot", typeof(RectTransform), typeof(Image));
+            dotObj.transform.SetParent(badgeObj.transform, false);
+            RectTransform dRt = dotObj.GetComponent<RectTransform>();
+            dRt.anchorMin = new Vector2(0f, 0.5f);
+            dRt.anchorMax = new Vector2(0f, 0.5f);
+            dRt.anchoredPosition = new Vector2(18f, 0f);
+            dRt.sizeDelta = new Vector2(12f, 12f);
+            Image dImg = dotObj.GetComponent<Image>();
+            dImg.sprite = _circleSprite;
+            dImg.color = new Color(0.98f, 0.78f, 0.26f, 1f);
+            dImg.raycastTarget = false;
 
-            // ---- Inline Status / Feedback Line ----
-            _statusNoticeText = CreateTmp(_contentRoot, "StatusNotice", new Vector2(0f, -216f), new Vector2(820f, 32f),
-                "Select a game mode to begin.", 16, TextAlignmentOptions.Center);
-            _statusNoticeText.color = new Color(0.80f, 0.86f, 0.96f, 0.95f);
+            _pillBadgeText = CreateTmp(badgeObj.transform, "PillText",
+                new Vector2(36f, 0f), new Vector2(276f, 36f),
+                "COZY-HORROR FISHING  •  WILD DRIFT", 13, FontStyles.Bold, new Color(0.96f, 0.97f, 1f, 0.96f));
+            _pillBadgeText.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+            _pillBadgeText.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            _pillBadgeText.rectTransform.pivot = new Vector2(0f, 0.5f);
 
-            // ---- Bottom Utility Buttons (Settings | Quit) ----
-            Button btnSettings = CreateButton(_contentRoot, "TitleSettingsBtn", new Vector2(-106f, -268f), new Vector2(184f, 42f),
-                "Settings", new Color(0.18f, 0.24f, 0.40f, 0.96f), lightText: true);
+            // 3b. Bold Two-Line Title on Left
+            CreateStackedTmp(colObj.transform, "HeroTitle", new Vector2(600f, 122f),
+                "Stranded Angler\n<color=#52E8A8><size=46>Wild Drift</size></color>",
+                62, FontStyles.Bold, new Color(0.99f, 0.98f, 0.96f, 1f));
+
+            // 3c. Atmospheric Synopsis
+            CreateStackedTmp(colObj.transform, "HeroSynopsis", new Vector2(500f, 88f),
+                "Stranded deep in a fogbound forest after a sudden breakdown, cast your line into mysterious waters, uncover rare Nusantara fish, and question the hooded stranger waiting in the mist.",
+                17, FontStyles.Normal, new Color(0.84f, 0.89f, 0.95f, 0.90f));
+
+            // Spacer before vertical button stack
+            CreateSpacer(colObj.transform, 10f);
+
+            // 3d. VERTICALLY STACKED BUTTONS (One Clean Column, Top-to-Bottom!)
+            const float btnWidth = 340f;
+
+            _continueBtn = CreateStackedButton(
+                colObj.transform, "BtnContinueStory", new Vector2(btnWidth, 56f),
+                "Continue Story", new Color(0.91f, 0.22f, 0.34f, 1f), Color.white, 20,
+                out _continueBtnLabel, out _);
+            _continueBtn.onClick.AddListener(OnClickContinueStory);
+
+            Button btnNewGame = CreateStackedButton(
+                colObj.transform, "BtnNewGame", new Vector2(btnWidth, 50f),
+                "New Game", new Color(0.12f, 0.16f, 0.26f, 0.88f), new Color(0.96f, 0.95f, 0.92f, 1f), 18,
+                out _newGameBtnLabel, out _newGameBtnBg);
+            btnNewGame.onClick.AddListener(OnClickNewGame);
+
+            Button btnFreeplay = CreateStackedButton(
+                colObj.transform, "BtnFreeplay", new Vector2(btnWidth, 48f),
+                "Freeplay", new Color(0.13f, 0.34f, 0.28f, 0.90f), new Color(0.86f, 1.0f, 0.93f, 1f), 18,
+                out _freeplayBtnLabel, out _);
+            btnFreeplay.onClick.AddListener(OnClickFreeplayMode);
+
+            Button btnAchievements = CreateStackedButton(
+                colObj.transform, "BtnAchievements", new Vector2(btnWidth, 48f),
+                "Achievements", new Color(0.42f, 0.31f, 0.13f, 0.92f), new Color(0.99f, 0.94f, 0.80f, 1f), 17,
+                out _achievementsBtnLabel, out _);
+            btnAchievements.onClick.AddListener(OnClickOpenAchievements);
+
+            Button btnSettings = CreateStackedButton(
+                colObj.transform, "BtnSettings", new Vector2(btnWidth, 46f),
+                "Settings", new Color(0.11f, 0.14f, 0.22f, 0.82f), new Color(0.88f, 0.91f, 0.97f, 1f), 17,
+                out _, out _);
             btnSettings.onClick.AddListener(OnClickOpenSettingsFromTitle);
 
-            Button btnQuit = CreateButton(_contentRoot, "TitleQuitBtn", new Vector2(106f, -268f), new Vector2(184f, 42f),
-                "Quit Game", new Color(0.34f, 0.18f, 0.22f, 0.96f), lightText: true);
+            Button btnQuit = CreateStackedButton(
+                colObj.transform, "BtnQuit", new Vector2(btnWidth, 42f),
+                "Quit Game", new Color(0.24f, 0.11f, 0.15f, 0.82f), new Color(0.96f, 0.84f, 0.86f, 1f), 16,
+                out _, out _);
             btnQuit.onClick.AddListener(OnClickQuitGame);
+
+            // 3e. Status / New Game Confirm Notice
+            _statusNoticeText = CreateStackedTmp(colObj.transform, "StatusNotice", new Vector2(520f, 44f),
+                "", 15, FontStyles.Normal, new Color(0.98f, 0.80f, 0.56f, 1f));
         }
 
-        private void BuildModeCard(
-            Transform parent, string name, Vector2 pos, Color accentColor,
-            string badgeText, Color badgeBg, string titleText, string descText,
-            string ctaText, Color ctaBg, bool ctaLightText, UnityAction onClick)
+        private Button CreateStackedButton(
+            Transform parent, string name, Vector2 size,
+            string label, Color bgCol, Color textCol, float fontSize,
+            out TMP_Text labelOut, out Image bgImgOut)
         {
-            // Outer accent frame
-            GameObject frame = CreateBox(parent, name, pos, new Vector2(392f, 272f),
-                new Color(accentColor.r, accentColor.g, accentColor.b, 0.55f));
-            Button cardBtn = frame.AddComponent<Button>();
-            cardBtn.onClick.AddListener(onClick);
-
-            // Dark navy card body
-            GameObject inner = new GameObject("InnerCard", typeof(RectTransform), typeof(Image));
-            inner.transform.SetParent(frame.transform, false);
-            RectTransform iRt = inner.GetComponent<RectTransform>();
-            iRt.anchorMin = Vector2.zero;
-            iRt.anchorMax = Vector2.one;
-            iRt.offsetMin = new Vector2(3f, 3f);
-            iRt.offsetMax = new Vector2(-3f, -3f);
-            Image innerImg = inner.GetComponent<Image>();
-            innerImg.color = new Color(0.06f, 0.08f, 0.19f, 0.96f);
-            innerImg.raycastTarget = false;
-
-            // Top colored accent stripe
-            GameObject stripe = new GameObject("TopStripe", typeof(RectTransform), typeof(Image));
-            stripe.transform.SetParent(inner.transform, false);
-            RectTransform sRt = stripe.GetComponent<RectTransform>();
-            sRt.anchorMin = new Vector2(0f, 1f);
-            sRt.anchorMax = new Vector2(1f, 1f);
-            sRt.pivot = new Vector2(0.5f, 1f);
-            sRt.anchoredPosition = Vector2.zero;
-            sRt.sizeDelta = new Vector2(0f, 6f);
-            Image sImg = stripe.GetComponent<Image>();
-            sImg.color = accentColor;
-            sImg.raycastTarget = false;
-
-            // Pill badge (COMING SOON / PLAYABLE NOW)
-            GameObject badge = CreateBox(inner.transform, "Badge", new Vector2(0f, 94f), new Vector2(162f, 26f), badgeBg);
-            badge.GetComponent<Image>().raycastTarget = false;
-            TMP_Text badgeLbl = CreateTmp(badge.transform, "BadgeText", Vector2.zero, new Vector2(156f, 24f),
-                badgeText, 12, TextAlignmentOptions.Center);
-            badgeLbl.fontStyle = FontStyles.Bold;
-            badgeLbl.color = Color.white;
-            badgeLbl.raycastTarget = false;
-
-            // Mode Title
-            TMP_Text title = CreateTmp(inner.transform, "ModeTitle", new Vector2(0f, 52f), new Vector2(340f, 38f),
-                titleText, 26, TextAlignmentOptions.Center);
-            title.fontStyle = FontStyles.Bold;
-            title.color = accentColor;
-            title.raycastTarget = false;
-
-            // Description
-            TMP_Text desc = CreateTmp(inner.transform, "ModeDesc", new Vector2(0f, -14f), new Vector2(336f, 84f),
-                descText, 15, TextAlignmentOptions.Center);
-            desc.color = new Color(0.84f, 0.88f, 0.95f, 0.95f);
-            desc.raycastTarget = false;
-
-            // Action Button
-            Button cta = CreateButton(inner.transform, "ModeCtaBtn", new Vector2(0f, -92f), new Vector2(280f, 48f),
-                ctaText, ctaBg, ctaLightText);
-            cta.onClick.AddListener(onClick);
-        }
-
-        private static GameObject CreateBox(Transform parent, string name, Vector2 pos, Vector2 size, Color col)
-        {
-            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             go.transform.SetParent(parent, false);
             RectTransform rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0.5f, 0.5f);
-            rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = pos;
             rt.sizeDelta = size;
-            go.GetComponent<Image>().color = col;
-            return go;
+
+            bgImgOut = go.GetComponent<Image>();
+            bgImgOut.sprite = _roundedRectSprite;
+            bgImgOut.type = Image.Type.Sliced;
+            bgImgOut.color = bgCol;
+
+            GameObject lblGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+            lblGo.transform.SetParent(go.transform, false);
+            StretchFill(lblGo.GetComponent<RectTransform>());
+            labelOut = lblGo.GetComponent<TextMeshProUGUI>();
+            if (TMP_Settings.instance != null && TMP_Settings.defaultFontAsset != null)
+                labelOut.font = TMP_Settings.defaultFontAsset;
+            labelOut.text = label;
+            labelOut.fontSize = fontSize;
+            labelOut.fontStyle = FontStyles.Bold;
+            labelOut.alignment = TextAlignmentOptions.Center;
+            labelOut.color = textCol;
+            labelOut.raycastTarget = false;
+
+            return go.GetComponent<Button>();
         }
 
-        private static TMP_Text CreateTmp(Transform parent, string name, Vector2 pos, Vector2 size,
-            string text, float fontSize, TextAlignmentOptions align)
+        private static TMP_Text CreateStackedTmp(Transform parent, string name, Vector2 size,
+            string text, float fontSize, FontStyles style, Color col)
         {
             GameObject go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
             go.transform.SetParent(parent, false);
             RectTransform rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0.5f, 0.5f);
-            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = size;
+            TMP_Text tmp = go.GetComponent<TextMeshProUGUI>();
+            if (TMP_Settings.instance != null && TMP_Settings.defaultFontAsset != null)
+                tmp.font = TMP_Settings.defaultFontAsset;
+            tmp.text = text;
+            tmp.fontSize = fontSize;
+            tmp.fontStyle = style;
+            tmp.alignment = TextAlignmentOptions.TopLeft;
+            tmp.color = col;
+            tmp.textWrappingMode = TextWrappingModes.Normal;
+            tmp.raycastTarget = false;
+            return tmp;
+        }
+
+        private static TMP_Text CreateTmp(Transform parent, string name, Vector2 pos, Vector2 size,
+            string text, float fontSize, FontStyles style, Color col)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.GetComponent<RectTransform>();
             rt.anchoredPosition = pos;
             rt.sizeDelta = size;
             TMP_Text tmp = go.GetComponent<TextMeshProUGUI>();
@@ -325,22 +518,93 @@ namespace StrandedAngler.UI
                 tmp.font = TMP_Settings.defaultFontAsset;
             tmp.text = text;
             tmp.fontSize = fontSize;
-            tmp.alignment = align;
-            tmp.color = new Color(0.96f, 0.94f, 0.90f, 1f);
+            tmp.fontStyle = style;
+            tmp.alignment = TextAlignmentOptions.Left;
+            tmp.color = col;
             tmp.textWrappingMode = TextWrappingModes.Normal;
+            tmp.raycastTarget = false;
             return tmp;
         }
 
-        private static Button CreateButton(Transform parent, string name, Vector2 pos, Vector2 size,
-            string label, Color bg, bool lightText)
+        private static void CreateSpacer(Transform parent, float height)
         {
-            GameObject go = CreateBox(parent, name, pos, size, bg);
-            Button btn = go.AddComponent<Button>();
-            TMP_Text lbl = CreateTmp(go.transform, "Label", Vector2.zero, size, label, 17, TextAlignmentOptions.Center);
-            lbl.fontStyle = FontStyles.Bold;
-            lbl.color = lightText ? new Color(0.96f, 0.94f, 0.90f, 1f) : new Color(0.05f, 0.06f, 0.14f, 1f);
-            lbl.raycastTarget = false;
-            return btn;
+            GameObject go = new GameObject("Spacer", typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            go.GetComponent<RectTransform>().sizeDelta = new Vector2(10f, height);
+        }
+
+        private static RectTransform StretchFill(RectTransform rt)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            return rt;
+        }
+
+        private void EnsureProceduralSprites()
+        {
+            if (_roundedRectSprite == null) _roundedRectSprite = BuildRoundedRectSprite(64, 18);
+            if (_circleSprite == null)      _circleSprite      = BuildCircleSprite(48);
+            if (_leftScrimSprite == null)   _leftScrimSprite   = BuildLeftGradientScrimSprite(128, 16);
+        }
+
+        private static Sprite BuildRoundedRectSprite(int size, int radius)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
+            float r = radius;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = Mathf.Max(0f, Mathf.Max(r - x, x - (size - 1 - r)));
+                    float dy = Mathf.Max(0f, Mathf.Max(r - y, y - (size - 1 - r)));
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = Mathf.Clamp01(r - dist + 0.5f);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0,
+                SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
+        }
+
+        private static Sprite BuildCircleSprite(int size)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
+            float half = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - half;
+                    float dy = y - half;
+                    float a = Mathf.Clamp01(half - Mathf.Sqrt(dx * dx + dy * dy) + 0.5f);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite BuildLeftGradientScrimSprite(int width, int height)
+        {
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            for (int x = 0; x < width; x++)
+            {
+                float u = x / (float)(width - 1);
+                float alpha = u < 0.34f
+                    ? Mathf.Lerp(0.88f, 0.70f, u / 0.34f)
+                    : Mathf.Lerp(0.70f, 0.0f, Mathf.SmoothStep(0f, 1f, (u - 0.34f) / 0.42f));
+                Color c = new Color(0.03f, 0.05f, 0.10f, alpha);
+                for (int y = 0; y < height; y++) tex.SetPixel(x, y, c);
+            }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
         }
     }
 }

@@ -34,8 +34,10 @@ namespace StrandedAngler.World
         [SerializeField] private PanoramaThemeMode themeMode = PanoramaThemeMode.AutoFromWeather;
         [SerializeField] private PanoramaThemeMode editorDefaultPreview = PanoramaThemeMode.DayNormal;
         [SerializeField] private bool switchToMoonlitAtNight = true;
-        [Range(0.5f, 0.95f)]
-        [SerializeField] private float nightStartProgress = 0.72f;
+        [Range(0.45f, 0.85f)]
+        [SerializeField] private float duskStartProgress = 0.60f;
+        [Range(0.65f, 0.98f)]
+        [SerializeField] private float nightStartProgress = 0.84f;
 
         [Header("Scene References (Auto-Found If Empty)")]
         [SerializeField] private DayWeatherFSM dayWeatherFsm;
@@ -47,9 +49,11 @@ namespace StrandedAngler.World
         [SerializeField] private float fixedZ = 5f;
 
         private SpriteRenderer _sr;
+        private SpriteRenderer _nightOverlaySr;
         private Transform _camTransform;
         private Camera _cam;
         private PanoramaThemeMode _lastAppliedTheme = (PanoramaThemeMode)(-1);
+        private float _lastNightBlend = -1f;
 
         public PanoramaThemeMode CurrentAppliedTheme => _lastAppliedTheme;
 
@@ -140,19 +144,13 @@ namespace StrandedAngler.World
             ApplyTheme(force: true);
         }
 
-        private PanoramaThemeMode ResolveTargetTheme()
+        private PanoramaThemeMode ResolveDayTheme()
         {
             if (themeMode != PanoramaThemeMode.AutoFromWeather)
                 return themeMode;
 
-            if (!Application.isPlaying)
+            if (!Application.isPlaying || dayWeatherFsm == null)
                 return editorDefaultPreview;
-
-            if (dayWeatherFsm == null)
-                return editorDefaultPreview;
-
-            if (switchToMoonlitAtNight && dayWeatherFsm.NormalizedDayProgress >= nightStartProgress)
-                return PanoramaThemeMode.CreepyMoonlit;
 
             return dayWeatherFsm.CurrentWeather switch
             {
@@ -163,15 +161,49 @@ namespace StrandedAngler.World
             };
         }
 
+        private float ComputeNightBlend()
+        {
+            if (themeMode == PanoramaThemeMode.CreepyMoonlit) return 1f;
+            if (themeMode != PanoramaThemeMode.AutoFromWeather) return 0f;
+            if (!Application.isPlaying || !switchToMoonlitAtNight || dayWeatherFsm == null) return 0f;
+
+            float start = Mathf.Min(duskStartProgress, nightStartProgress - 0.05f);
+            float end = Mathf.Max(start + 0.05f, nightStartProgress);
+            return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(start, end, dayWeatherFsm.NormalizedDayProgress));
+        }
+
+        private void EnsureNightOverlay()
+        {
+            if (!Application.isPlaying) return;
+            if (_nightOverlaySr == null)
+            {
+                Transform existing = transform.Find("NightOverlay_Crossfade");
+                GameObject go = existing != null ? existing.gameObject : new GameObject("NightOverlay_Crossfade");
+                if (existing == null) go.transform.SetParent(transform, false);
+                go.transform.localPosition = Vector3.zero;
+                go.transform.localScale = Vector3.one;
+                _nightOverlaySr = go.GetComponent<SpriteRenderer>() ?? go.AddComponent<SpriteRenderer>();
+            }
+            if (_nightOverlaySr != null)
+            {
+                _nightOverlaySr.sprite = creepyMoonlitSprite;
+                _nightOverlaySr.sortingOrder = -49;
+            }
+        }
+
         private void ApplyTheme(bool force)
         {
             if (_sr == null) return;
 
-            PanoramaThemeMode target = ResolveTargetTheme();
-            if (!force && target == _lastAppliedTheme) return;
-            _lastAppliedTheme = target;
+            PanoramaThemeMode dayTheme = ResolveDayTheme();
+            float nightBlend = ComputeNightBlend();
+            if (!force && dayTheme == _lastAppliedTheme && Mathf.Abs(nightBlend - _lastNightBlend) < 0.004f)
+                return;
 
-            Sprite chosen = target switch
+            _lastAppliedTheme = dayTheme;
+            _lastNightBlend = nightBlend;
+
+            Sprite chosen = dayTheme switch
             {
                 PanoramaThemeMode.DayNormal => dayNormalSprite,
                 PanoramaThemeMode.Autumn => autumnSprite,
@@ -188,61 +220,104 @@ namespace StrandedAngler.World
             _sr.color = Color.white;
             _sr.sortingOrder = -50;
 
-            ApplyAtmosphericPalette(target);
+            if (Application.isPlaying)
+            {
+                EnsureNightOverlay();
+                if (_nightOverlaySr != null)
+                {
+                    bool showOverlay = creepyMoonlitSprite != null && dayTheme != PanoramaThemeMode.CreepyMoonlit && nightBlend > 0.002f;
+                    _nightOverlaySr.enabled = showOverlay;
+                    if (showOverlay)
+                    {
+                        _nightOverlaySr.color = new Color(1f, 1f, 1f, nightBlend);
+                    }
+                }
+            }
+
+            ApplyBlendedAtmosphericPalette(dayTheme, nightBlend);
         }
 
-        private void ApplyAtmosphericPalette(PanoramaThemeMode theme)
+        private struct AtmosphericPalette
         {
-            Color camBg;
-            Color farA, farB, midA, midB, nearA, nearB, foreA, foreB, fogColor;
+            public Color camBg, farA, farB, midA, midB, nearA, nearB, foreA, foreB, fogColor;
+        }
 
+        private static AtmosphericPalette GetPaletteForTheme(PanoramaThemeMode theme)
+        {
             switch (theme)
             {
                 case PanoramaThemeMode.Autumn:
-                    camBg = new Color(0.56f, 0.56f, 0.68f, 1f);
-                    farA = new Color(0.68f, 0.58f, 0.54f, 1f);  farB = new Color(0.80f, 0.68f, 0.58f, 1f);
-                    midA = new Color(0.82f, 0.72f, 0.62f, 1f);  midB = new Color(0.95f, 0.84f, 0.72f, 1f);
-                    nearA = new Color(0.96f, 0.90f, 0.84f, 1f); nearB = new Color(1.00f, 0.97f, 0.92f, 1f);
-                    foreA = new Color(0.82f, 0.78f, 0.72f, 1f); foreB = new Color(0.92f, 0.88f, 0.82f, 1f);
-                    fogColor = new Color(0.96f, 0.84f, 0.68f, 0.10f);
-                    break;
-
+                    return new AtmosphericPalette
+                    {
+                        camBg = new Color(0.56f, 0.56f, 0.68f, 1f),
+                        farA = new Color(0.68f, 0.58f, 0.54f, 1f),  farB = new Color(0.80f, 0.68f, 0.58f, 1f),
+                        midA = new Color(0.82f, 0.72f, 0.62f, 1f),  midB = new Color(0.95f, 0.84f, 0.72f, 1f),
+                        nearA = new Color(0.96f, 0.90f, 0.84f, 1f), nearB = new Color(1.00f, 0.97f, 0.92f, 1f),
+                        foreA = new Color(0.82f, 0.78f, 0.72f, 1f), foreB = new Color(0.92f, 0.88f, 0.82f, 1f),
+                        fogColor = new Color(0.96f, 0.84f, 0.68f, 0.10f)
+                    };
                 case PanoramaThemeMode.Snow:
-                    camBg = new Color(0.75f, 0.82f, 0.87f, 1f);
-                    farA = new Color(0.74f, 0.82f, 0.88f, 1f);  farB = new Color(0.84f, 0.90f, 0.94f, 1f);
-                    midA = new Color(0.84f, 0.90f, 0.94f, 1f);  midB = new Color(0.94f, 0.97f, 1.00f, 1f);
-                    nearA = new Color(0.92f, 0.96f, 1.00f, 1f); nearB = new Color(1.00f, 1.00f, 1.00f, 1f);
-                    foreA = new Color(0.82f, 0.88f, 0.95f, 1f); foreB = new Color(0.92f, 0.96f, 1.00f, 1f);
-                    fogColor = new Color(0.90f, 0.95f, 0.99f, 0.14f);
-                    break;
-
+                    return new AtmosphericPalette
+                    {
+                        camBg = new Color(0.75f, 0.82f, 0.87f, 1f),
+                        farA = new Color(0.74f, 0.82f, 0.88f, 1f),  farB = new Color(0.84f, 0.90f, 0.94f, 1f),
+                        midA = new Color(0.84f, 0.90f, 0.94f, 1f),  midB = new Color(0.94f, 0.97f, 1.00f, 1f),
+                        nearA = new Color(0.92f, 0.96f, 1.00f, 1f), nearB = new Color(1.00f, 1.00f, 1.00f, 1f),
+                        foreA = new Color(0.82f, 0.88f, 0.95f, 1f), foreB = new Color(0.92f, 0.96f, 1.00f, 1f),
+                        fogColor = new Color(0.90f, 0.95f, 0.99f, 0.14f)
+                    };
                 case PanoramaThemeMode.Rainstorm:
-                    camBg = new Color(0.24f, 0.29f, 0.34f, 1f);
-                    farA = new Color(0.36f, 0.44f, 0.50f, 1f);  farB = new Color(0.46f, 0.54f, 0.60f, 1f);
-                    midA = new Color(0.54f, 0.62f, 0.68f, 1f);  midB = new Color(0.66f, 0.74f, 0.80f, 1f);
-                    nearA = new Color(0.76f, 0.82f, 0.88f, 1f); nearB = new Color(0.86f, 0.90f, 0.94f, 1f);
-                    foreA = new Color(0.64f, 0.72f, 0.80f, 1f); foreB = new Color(0.74f, 0.82f, 0.88f, 1f);
-                    fogColor = new Color(0.66f, 0.74f, 0.80f, 0.14f);
-                    break;
-
+                    return new AtmosphericPalette
+                    {
+                        camBg = new Color(0.24f, 0.29f, 0.34f, 1f),
+                        farA = new Color(0.36f, 0.44f, 0.50f, 1f),  farB = new Color(0.46f, 0.54f, 0.60f, 1f),
+                        midA = new Color(0.54f, 0.62f, 0.68f, 1f),  midB = new Color(0.66f, 0.74f, 0.80f, 1f),
+                        nearA = new Color(0.76f, 0.82f, 0.88f, 1f), nearB = new Color(0.86f, 0.90f, 0.94f, 1f),
+                        foreA = new Color(0.64f, 0.72f, 0.80f, 1f), foreB = new Color(0.74f, 0.82f, 0.88f, 1f),
+                        fogColor = new Color(0.66f, 0.74f, 0.80f, 0.14f)
+                    };
                 case PanoramaThemeMode.CreepyMoonlit:
-                    camBg = new Color(0.05f, 0.06f, 0.11f, 1f);
-                    farA = new Color(0.20f, 0.26f, 0.40f, 1f);  farB = new Color(0.28f, 0.35f, 0.48f, 1f);
-                    midA = new Color(0.38f, 0.44f, 0.58f, 1f);  midB = new Color(0.50f, 0.56f, 0.70f, 1f);
-                    nearA = new Color(0.66f, 0.72f, 0.84f, 1f); nearB = new Color(0.78f, 0.84f, 0.92f, 1f);
-                    foreA = new Color(0.52f, 0.58f, 0.72f, 1f); foreB = new Color(0.62f, 0.68f, 0.82f, 1f);
-                    fogColor = new Color(0.58f, 0.70f, 0.84f, 0.13f);
-                    break;
-
-                default: // DayNormal
-                    camBg = new Color(0.66f, 0.78f, 0.85f, 1f);
-                    farA = new Color(0.58f, 0.72f, 0.76f, 1f);  farB = new Color(0.70f, 0.82f, 0.84f, 1f);
-                    midA = new Color(0.78f, 0.86f, 0.84f, 1f);  midB = new Color(0.90f, 0.95f, 0.92f, 1f);
-                    nearA = new Color(0.94f, 0.98f, 0.96f, 1f); nearB = new Color(1.00f, 1.00f, 1.00f, 1f);
-                    foreA = new Color(0.82f, 0.90f, 0.86f, 1f); foreB = new Color(0.92f, 0.97f, 0.94f, 1f);
-                    fogColor = new Color(0.86f, 0.93f, 0.96f, 0.09f);
-                    break;
+                    return new AtmosphericPalette
+                    {
+                        camBg = new Color(0.05f, 0.06f, 0.11f, 1f),
+                        farA = new Color(0.20f, 0.26f, 0.40f, 1f),  farB = new Color(0.28f, 0.35f, 0.48f, 1f),
+                        midA = new Color(0.38f, 0.44f, 0.58f, 1f),  midB = new Color(0.50f, 0.56f, 0.70f, 1f),
+                        nearA = new Color(0.66f, 0.72f, 0.84f, 1f), nearB = new Color(0.78f, 0.84f, 0.92f, 1f),
+                        foreA = new Color(0.52f, 0.58f, 0.72f, 1f), foreB = new Color(0.62f, 0.68f, 0.82f, 1f),
+                        fogColor = new Color(0.58f, 0.70f, 0.84f, 0.13f)
+                    };
+                default:
+                    return new AtmosphericPalette
+                    {
+                        camBg = new Color(0.66f, 0.78f, 0.85f, 1f),
+                        farA = new Color(0.58f, 0.72f, 0.76f, 1f),  farB = new Color(0.70f, 0.82f, 0.84f, 1f),
+                        midA = new Color(0.78f, 0.86f, 0.84f, 1f),  midB = new Color(0.90f, 0.95f, 0.92f, 1f),
+                        nearA = new Color(0.94f, 0.98f, 0.96f, 1f), nearB = new Color(1.00f, 1.00f, 1.00f, 1f),
+                        foreA = new Color(0.82f, 0.90f, 0.86f, 1f), foreB = new Color(0.92f, 0.97f, 0.94f, 1f),
+                        fogColor = new Color(0.86f, 0.93f, 0.96f, 0.09f)
+                    };
             }
+        }
+
+        private void ApplyBlendedAtmosphericPalette(PanoramaThemeMode dayTheme, float nightBlend)
+        {
+            AtmosphericPalette dayP = GetPaletteForTheme(dayTheme);
+            AtmosphericPalette nightP = GetPaletteForTheme(PanoramaThemeMode.CreepyMoonlit);
+
+            // Subtle warm sunset blush right in the middle of Dusk (peaks at nightBlend = 0.45)!
+            float duskGlow = Mathf.Sin(Mathf.Clamp01(nightBlend) * Mathf.PI) * 0.28f;
+            Color duskTint = new Color(0.92f, 0.58f, 0.36f, 1f);
+
+            Color camBg = Color.Lerp(Color.Lerp(dayP.camBg, nightP.camBg, nightBlend), duskTint * 0.55f, duskGlow);
+            Color farA  = Color.Lerp(Color.Lerp(dayP.farA,  nightP.farA,  nightBlend), duskTint * 0.75f, duskGlow);
+            Color farB  = Color.Lerp(Color.Lerp(dayP.farB,  nightP.farB,  nightBlend), duskTint * 0.85f, duskGlow);
+            Color midA  = Color.Lerp(Color.Lerp(dayP.midA,  nightP.midA,  nightBlend), duskTint * 0.88f, duskGlow);
+            Color midB  = Color.Lerp(Color.Lerp(dayP.midB,  nightP.midB,  nightBlend), duskTint * 0.95f, duskGlow);
+            Color nearA = Color.Lerp(dayP.nearA, nightP.nearA, nightBlend);
+            Color nearB = Color.Lerp(dayP.nearB, nightP.nearB, nightBlend);
+            Color foreA = Color.Lerp(dayP.foreA, nightP.foreA, nightBlend);
+            Color foreB = Color.Lerp(dayP.foreB, nightP.foreB, nightBlend);
+            Color fogColor = Color.Lerp(dayP.fogColor, nightP.fogColor, nightBlend);
 
             if (_cam != null) _cam.backgroundColor = camBg;
 
