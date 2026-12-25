@@ -4,7 +4,9 @@ using System.Linq;
 using UnityEditor.U2D.Sprites;
 using StrandedAngler.Player;
 using UnityEditor;
+using UnityEditor.Events;
 using UnityEditor.SceneManagement;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -64,7 +66,7 @@ namespace StrandedAngler.EditorTools
         public const string BiteAlertBadgePath    = "Assets/Art/Sprites/UI_BiteAlert_Exclamation.png";
 
         private const string MainScenePath = "Assets/Scenes/MainLakePrototype.unity";
-        private const string SessionKey    = "StrandedAngler_GroundedNaturePolish_v17";
+        private const string SessionKey    = "StrandedAngler_GroundedNaturePolish_v36_AchievementsAndCompletedStoryDashboard";
 
         static DayBackgroundSceneApplier()
         {
@@ -158,6 +160,7 @@ namespace StrandedAngler.EditorTools
             ApplyDetailedPlayerSprites();
             ApplyFishingBobberVfx(worldRoot);
             ApplyUnderwaterIndonesianFishAndUiIcons(worldRoot);
+            ApplyInventoryAndHotbarSystem();
 
             // Re-apply active atmospheric palette so newly created bushes get matching weather tint
             WeatherPanoramaController pano = Object.FindAnyObjectByType<WeatherPanoramaController>();
@@ -994,6 +997,19 @@ namespace StrandedAngler.EditorTools
                     vanT.gameObject.AddComponent<BrokenVanSmoke2D>();
                 }
 
+                // 1b. Fallen Pine Tree Roadblock resting right behind the rear of the broken Camper Van (Story Mode!)
+                Sprite fallenTreeSp = EnsureSingleSprite("Assets/Art/Sprites/Prop_FallenTree_Roadblock.png", 56f, 1024, SpriteAlignment.BottomCenter, new Vector2(0.5f, 0f));
+                if (fallenTreeSp != null)
+                {
+                    Transform treeBlockT = EnsureChildObject(worldRoot, "Prop_FallenTree_Roadblock");
+                    treeBlockT.localPosition = new Vector3(-23.0f, -1.58f, 0f);
+                    treeBlockT.localScale = Vector3.one;
+                    SpriteRenderer treeBlockSr = EnsureSpriteRenderer(treeBlockT.gameObject);
+                    treeBlockSr.sprite = fallenTreeSp;
+                    treeBlockSr.color = Color.white;
+                    treeBlockSr.sortingOrder = 0;
+                }
+
                 CustomizationManager customizer = Object.FindAnyObjectByType<CustomizationManager>();
                 if (customizer != null)
                 {
@@ -1097,6 +1113,7 @@ namespace StrandedAngler.EditorTools
             ApplyDetailedPlayerSprites();
             ApplyFishingBobberVfx(worldRoot);
             ApplyUnderwaterIndonesianFishAndUiIcons(worldRoot);
+            ApplyInventoryAndHotbarSystem();
 
             active = SceneManager.GetActiveScene();
             EditorSceneManager.MarkSceneDirty(active);
@@ -1201,6 +1218,18 @@ namespace StrandedAngler.EditorTools
                 ("fish_arwana_super_red",     "Assets/Art/Sprites/Fish_ArwanaSuperRed_Swim_4f.png",     92,  56),
                 ("fish_frost_sturgeon",       "Assets/Art/Sprites/Fish_FrostSturgeon_Swim_4f.png",     100,  56),
                 ("fish_raja_laut_coelacanth", "Assets/Art/Sprites/Fish_RajaLautCoelacanth_Swim_4f.png", 100, 60),
+                ("fish_mas_koi",              "Assets/Art/Sprites/Fish_MasKoi_Swim_4f.png",             80,  48),
+                ("fish_lele_hitam",           "Assets/Art/Sprites/Fish_LeleHitam_Swim_4f.png",          80,  48),
+                ("fish_gurame_batik",         "Assets/Art/Sprites/Fish_GurameBatik_Swim_4f.png",        76,  52),
+                ("fish_salju_smelt",          "Assets/Art/Sprites/Fish_SaljuSmelt_Swim_4f.png",         72,  44),
+                ("fish_baung_sungai",         "Assets/Art/Sprites/Fish_BaungSungai_Swim_4f.png",        80,  48),
+                ("fish_cupang_raksasa",       "Assets/Art/Sprites/Fish_CupangHutan_Swim_4f.png",        76,  52),
+                ("fish_kristal_trout",        "Assets/Art/Sprites/Fish_KristalTrout_Swim_4f.png",       80,  48),
+                ("fish_toman_raja",           "Assets/Art/Sprites/Fish_TomanRaja_Swim_4f.png",          92,  52),
+                ("fish_jelawat_emas",         "Assets/Art/Sprites/Fish_JelawatEmas_Swim_4f.png",        88,  52),
+                ("fish_sidat_raksasa",        "Assets/Art/Sprites/Fish_SidatRaksasa_Swim_4f.png",      100,  48),
+                ("fish_pelangi_papua",        "Assets/Art/Sprites/Fish_PelangiPapua_Swim_4f.png",       80,  52),
+                ("fish_pari_kabut",           "Assets/Art/Sprites/Fish_PariKabut_Swim_4f.png",         104,  64),
             };
 
             AssetDatabase.ImportAsset("Assets/Data/fish_database.json", ImportAssetOptions.ForceSynchronousImport);
@@ -1272,6 +1301,7 @@ namespace StrandedAngler.EditorTools
             SerializedProperty spEco = soSp.FindProperty("ecoHorrorManager");
             SerializedProperty spFishing = soSp.FindProperty("fishingController");
             SerializedProperty spBobber = soSp.FindProperty("bobberView");
+            SerializedProperty spCount = soSp.FindProperty("activeFishCount");
             SerializedProperty spMinX = soSp.FindProperty("minSwimX");
             SerializedProperty spShallowY = soSp.FindProperty("shallowMinY");
             SerializedProperty spDeepY = soSp.FindProperty("deepMaxY");
@@ -1280,6 +1310,7 @@ namespace StrandedAngler.EditorTools
             if (spEco != null) spEco.objectReferenceValue = Object.FindAnyObjectByType<EcoHorrorManager>();
             if (spFishing != null) spFishing.objectReferenceValue = Object.FindAnyObjectByType<FishingMinigameController>();
             if (spBobber != null) spBobber.objectReferenceValue = Object.FindAnyObjectByType<FishingBobberView2D>();
+            if (spCount != null) spCount.intValue = 13;
             if (spMinX != null) spMinX.floatValue = 18.2f;
             if (spShallowY != null) spShallowY.floatValue = -2.58f;
             if (spDeepY != null) spDeepY.floatValue = -4.08f;
@@ -1422,6 +1453,916 @@ namespace StrandedAngler.EditorTools
             {
                 EditorSceneManager.SaveScene(active);
             }
+        }
+
+        public static void ApplyInventoryAndHotbarSystem()
+        {
+            Canvas canvas = Object.FindAnyObjectByType<Canvas>();
+            GameHUDController hudCtrl = Object.FindAnyObjectByType<GameHUDController>();
+            GameController gameCtrl = Object.FindAnyObjectByType<GameController>();
+            CustomizationManager customizer = Object.FindAnyObjectByType<CustomizationManager>();
+            FishDatabase fishDb = Object.FindAnyObjectByType<FishDatabase>();
+            PlayerController2D playerCtrl = Object.FindAnyObjectByType<PlayerController2D>();
+            FishingMinigameController fishCtrl = Object.FindAnyObjectByType<FishingMinigameController>();
+
+            if (canvas == null || hudCtrl == null) return;
+
+            // 1. Import the 4 tier rod sprites + 4 cosmetic rod skin sprites (handle grip pivot 0.143, 0.50 @ 46 PPU)
+            Vector2 handlePivot = new Vector2(0.143f, 0.50f);
+            string[] tierPaths =
+            {
+                "Assets/Art/Sprites/Rods/Rod_driftwood.png",
+                "Assets/Art/Sprites/Rods/Rod_willow.png",
+                "Assets/Art/Sprites/Rods/Rod_ironwood.png",
+                "Assets/Art/Sprites/Rods/Rod_abyssal.png"
+            };
+            Sprite[] tierSprites = new Sprite[tierPaths.Length];
+            for (int i = 0; i < tierPaths.Length; i++)
+            {
+                tierSprites[i] = EnsureSingleSprite(tierPaths[i], 46f, 256, SpriteAlignment.Custom, handlePivot);
+            }
+
+            string[,] skinPaths =
+            {
+                { "skin_autumn_maple",    "Assets/Art/Sprites/Rods/RodSkin_autumn_maple.png" },
+                { "skin_frost_crystal",   "Assets/Art/Sprites/Rods/RodSkin_frost_crystal.png" },
+                { "skin_moonlit_spirit",  "Assets/Art/Sprites/Rods/RodSkin_moonlit_spirit.png" },
+                { "skin_bloodmoon_charm", "Assets/Art/Sprites/Rods/RodSkin_bloodmoon_charm.png" }
+            };
+
+            if (customizer != null)
+            {
+                SerializedObject soCm = new SerializedObject(customizer);
+                AssignSpriteArray(soCm, "rodSprites", tierSprites);
+                soCm.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // 2. Attach PlayerInventoryVisual2D + wire pixel-perfect in-hand Rod Swap shader & masks (zero duplicate rods!)
+            Material rodSwapMat = EnsurePlayerRodSwapMaterial();
+            FishingBobberView2D bobberView = Object.FindAnyObjectByType<FishingBobberView2D>();
+            SpriteRenderer playerSr = playerCtrl != null ? playerCtrl.GetComponentInChildren<SpriteRenderer>() : null;
+
+            string[,] rodMaskPairs =
+            {
+                { "Assets/Art/Sprites/Player_Idle_10f_128x128.png",           "Assets/Art/Sprites/RodMasks/RodMask_Player_Idle_10f_128x128.png" },
+                { "Assets/Art/Sprites/Player_Walk_24f_128x128.png",           "Assets/Art/Sprites/RodMasks/RodMask_Player_Walk_24f_128x128.png" },
+                { "Assets/Art/Sprites/Player_Run_12f_128x128.png",            "Assets/Art/Sprites/RodMasks/RodMask_Player_Run_12f_128x128.png" },
+                { "Assets/Art/Sprites/Player_RunTransitions_8f_128x128.png",  "Assets/Art/Sprites/RodMasks/RodMask_Player_RunTransitions_8f_128x128.png" },
+                { "Assets/Art/Sprites/Player_Jump_6f_128x128.png",            "Assets/Art/Sprites/RodMasks/RodMask_Player_Jump_6f_128x128.png" },
+                { "Assets/Art/Sprites/Player_Crouch_6f_128x128.png",          "Assets/Art/Sprites/RodMasks/RodMask_Player_Crouch_6f_128x128.png" },
+                { "Assets/Art/Sprites/Player_FishCastReel_12f_128x128.png",   "Assets/Art/Sprites/RodMasks/RodMask_Player_FishCastReel_12f_128x128.png" }
+            };
+
+            PlayerInventoryVisual2D invVisual = Object.FindAnyObjectByType<PlayerInventoryVisual2D>();
+            if (invVisual == null)
+            {
+                GameObject host = GameObject.Find("--- MANAGERS ---") ?? (playerCtrl != null ? playerCtrl.gameObject : new GameObject("InventoryVisual"));
+                invVisual = host.AddComponent<PlayerInventoryVisual2D>();
+            }
+            SerializedObject soVis = new SerializedObject(invVisual);
+            soVis.FindProperty("playerController").objectReferenceValue = playerCtrl;
+            SerializedProperty pSrProp = soVis.FindProperty("playerSpriteRenderer");
+            if (pSrProp != null) pSrProp.objectReferenceValue = playerSr;
+            soVis.FindProperty("fishingController").objectReferenceValue = fishCtrl;
+            SerializedProperty bobProp = soVis.FindProperty("fishingBobberView");
+            if (bobProp != null) bobProp.objectReferenceValue = bobberView;
+            soVis.FindProperty("customizationManager").objectReferenceValue = customizer;
+            soVis.FindProperty("fishDatabase").objectReferenceValue = fishDb;
+            SerializedProperty matProp = soVis.FindProperty("playerRodSwapMaterial");
+            if (matProp != null) matProp.objectReferenceValue = rodSwapMat;
+
+            SerializedProperty masksProp = soVis.FindProperty("rodMaskEntries");
+            if (masksProp != null && masksProp.isArray)
+            {
+                int mCount = rodMaskPairs.GetLength(0);
+                masksProp.arraySize = mCount;
+                for (int i = 0; i < mCount; i++)
+                {
+                    Texture2D srcTex = AssetDatabase.LoadAssetAtPath<Texture2D>(rodMaskPairs[i, 0]);
+                    Texture2D maskTex = EnsureRodMaskTexture(rodMaskPairs[i, 1]);
+                    SerializedProperty el = masksProp.GetArrayElementAtIndex(i);
+                    el.FindPropertyRelative("sourceSheet").objectReferenceValue = srcTex;
+                    el.FindPropertyRelative("rodMask").objectReferenceValue = maskTex;
+                }
+            }
+
+            AssignSpriteArray(soVis, "tierRodSprites", tierSprites);
+            SerializedProperty skinsProp = soVis.FindProperty("rodSkinSprites");
+            if (skinsProp != null && skinsProp.isArray)
+            {
+                int count = skinPaths.GetLength(0);
+                skinsProp.arraySize = count;
+                for (int i = 0; i < count; i++)
+                {
+                    Sprite sp = EnsureSingleSprite(skinPaths[i, 1], 46f, 256, SpriteAlignment.Custom, handlePivot);
+                    SerializedProperty el = skinsProp.GetArrayElementAtIndex(i);
+                    el.FindPropertyRelative("skinId").stringValue = skinPaths[i, 0];
+                    el.FindPropertyRelative("sprite").objectReferenceValue = sp;
+                }
+            }
+            soVis.ApplyModifiedPropertiesWithoutUndo();
+
+            if (gameCtrl != null)
+            {
+                SerializedObject soGc = new SerializedObject(gameCtrl);
+                SerializedProperty gcVis = soGc.FindProperty("inventoryVisual");
+                if (gcVis != null)
+                {
+                    gcVis.objectReferenceValue = invVisual;
+                    soGc.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+
+            // 3. Ensure FishInventoryModal exists on HUD_Canvas
+            Transform existingModal = canvas.transform.Find("FishInventoryModal");
+            GameObject modalObj = existingModal != null
+                ? existingModal.gameObject
+                : new GameObject("FishInventoryModal", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+            if (existingModal == null) modalObj.transform.SetParent(canvas.transform, false);
+
+            RectTransform mRt = modalObj.GetComponent<RectTransform>();
+            mRt.anchorMin = new Vector2(0.5f, 0.5f);
+            mRt.anchorMax = new Vector2(0.5f, 0.5f);
+            mRt.anchoredPosition = Vector2.zero;
+            mRt.sizeDelta = new Vector2(1060f, 620f);
+            modalObj.GetComponent<Image>().color = new Color(0.06f, 0.08f, 0.20f, 0.98f);
+
+            ModalPopAnimator modalAnim = modalObj.GetComponent<ModalPopAnimator>() ?? modalObj.AddComponent<ModalPopAnimator>();
+            FishInventoryUI invUi = modalObj.GetComponent<FishInventoryUI>() ?? modalObj.AddComponent<FishInventoryUI>();
+
+            SerializedObject soInv = new SerializedObject(invUi);
+            soInv.FindProperty("modalAnimator").objectReferenceValue = modalAnim;
+            soInv.FindProperty("gameController").objectReferenceValue = gameCtrl;
+            soInv.FindProperty("customizationManager").objectReferenceValue = customizer;
+            soInv.FindProperty("fishDatabase").objectReferenceValue = fishDb;
+            soInv.FindProperty("inventoryVisual").objectReferenceValue = invVisual;
+            soInv.FindProperty("hudController").objectReferenceValue = hudCtrl;
+            soInv.ApplyModifiedPropertiesWithoutUndo();
+
+            // 4. Ensure BottomHotbar_FishItStyle exists cleanly at bottom-center (behind fullscreen modals!)
+            Transform existingBar = canvas.transform.Find("BottomHotbar_FishItStyle");
+            GameObject hotbarObj = existingBar != null
+                ? existingBar.gameObject
+                : new GameObject("BottomHotbar_FishItStyle", typeof(RectTransform));
+            if (existingBar == null)
+            {
+                hotbarObj.transform.SetParent(canvas.transform, false);
+                hotbarObj.transform.SetSiblingIndex(Mathf.Min(2, canvas.transform.childCount - 1));
+            }
+            RectTransform hRt = hotbarObj.GetComponent<RectTransform>();
+            hRt.anchorMin = new Vector2(0.5f, 0f);
+            hRt.anchorMax = new Vector2(0.5f, 0f);
+            hRt.pivot = new Vector2(0.5f, 0f);
+            hRt.anchoredPosition = new Vector2(0f, 14f);
+            hRt.sizeDelta = new Vector2(616f, 84f);
+
+            BottomHotbarUI hotbar = hotbarObj.GetComponent<BottomHotbarUI>() ?? hotbarObj.AddComponent<BottomHotbarUI>();
+            SerializedObject soBar = new SerializedObject(hotbar);
+            soBar.FindProperty("gameController").objectReferenceValue = gameCtrl;
+            soBar.FindProperty("customizationManager").objectReferenceValue = customizer;
+            soBar.FindProperty("fishDatabase").objectReferenceValue = fishDb;
+            soBar.FindProperty("inventoryVisual").objectReferenceValue = invVisual;
+            soBar.FindProperty("hudController").objectReferenceValue = hudCtrl;
+            soBar.ApplyModifiedPropertiesWithoutUndo();
+
+            // 5. Wire GameHUDController + lift BottomPromptText & FocusBarPanel neatly above the hotbar
+            SerializedObject soHud = new SerializedObject(hudCtrl);
+            soHud.FindProperty("fishInventoryUi").objectReferenceValue = invUi;
+            soHud.FindProperty("bottomHotbarUi").objectReferenceValue = hotbar;
+
+            TMP_Text promptTxt = soHud.FindProperty("bottomPromptText")?.objectReferenceValue as TMP_Text;
+            if (promptTxt != null)
+            {
+                RectTransform pRt = promptTxt.rectTransform;
+                pRt.anchorMin = new Vector2(0.5f, 0f);
+                pRt.anchorMax = new Vector2(0.5f, 0f);
+                pRt.anchoredPosition = new Vector2(0f, 114f);
+            }
+            GameObject focusObj = soHud.FindProperty("focusBarPanel")?.objectReferenceValue as GameObject;
+            if (focusObj != null)
+            {
+                RectTransform fRt = focusObj.GetComponent<RectTransform>();
+                if (fRt != null) fRt.anchoredPosition = new Vector2(0f, 156f);
+            }
+            soHud.ApplyModifiedPropertiesWithoutUndo();
+
+            // 6. Add INVENTORY [I] button into Hamburger DropdownTray + relabel KeepBtn -> "Store in Inventory"
+            Transform menuRoot = canvas.transform.Find("HamburgerMenu_FischStyle");
+            Transform trayT = menuRoot != null ? menuRoot.Find("DropdownTray") : null;
+            if (trayT != null)
+            {
+                RectTransform trayRt = trayT.GetComponent<RectTransform>();
+                if (trayRt != null) trayRt.sizeDelta = new Vector2(228f, 242f);
+
+                if (trayT.Find("MenuInventoryBtn") == null)
+                {
+                    GameObject btnObj = new GameObject("MenuInventoryBtn", typeof(RectTransform), typeof(Image), typeof(Button));
+                    btnObj.transform.SetParent(trayT, false);
+                    btnObj.transform.SetAsFirstSibling();
+                    RectTransform bRt = btnObj.GetComponent<RectTransform>();
+                    bRt.anchorMin = new Vector2(0.5f, 0.5f);
+                    bRt.anchorMax = new Vector2(0.5f, 0.5f);
+                    bRt.sizeDelta = new Vector2(204f, 46f);
+                    btnObj.GetComponent<Image>().color = new Color(0.95f, 0.78f, 0.30f, 1f);
+
+                    GameObject lblObj = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+                    lblObj.transform.SetParent(btnObj.transform, false);
+                    RectTransform lRt = lblObj.GetComponent<RectTransform>();
+                    lRt.anchorMin = Vector2.zero;
+                    lRt.anchorMax = Vector2.one;
+                    lRt.offsetMin = Vector2.zero;
+                    lRt.offsetMax = Vector2.zero;
+                    TextMeshProUGUI tmp = lblObj.GetComponent<TextMeshProUGUI>();
+                    TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
+                        "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
+                    if (font == null && TMP_Settings.instance != null) font = TMP_Settings.defaultFontAsset;
+                    if (font != null) tmp.font = font;
+                    tmp.text = "INVENTORY [I]";
+                    tmp.fontSize = 19;
+                    tmp.fontStyle = FontStyles.Bold;
+                    tmp.alignment = TextAlignmentOptions.Center;
+                    tmp.color = new Color(0.05f, 0.06f, 0.14f, 1f);
+                    tmp.raycastTarget = false;
+
+                    UnityEventTools.AddPersistentListener(btnObj.GetComponent<Button>().onClick, hudCtrl.OnClickMenuOpenInventory);
+                }
+
+                SetInvMenuBtnY(trayT.Find("MenuInventoryBtn"), 84f);
+                SetInvMenuBtnY(trayT.Find("MenuShopBtn"),      28f);
+                SetInvMenuBtnY(trayT.Find("MenuJournalBtn"),  -28f);
+                SetInvMenuBtnY(trayT.Find("MenuSettingsBtn"), -84f);
+
+                SetMenuBtnText(trayT.Find("MenuShopBtn"),     "SHOP [P]");
+                SetMenuBtnText(trayT.Find("MenuJournalBtn"),  "JOURNAL [J]");
+                SetMenuBtnText(trayT.Find("MenuSettingsBtn"), "SETTINGS [O]");
+            }
+
+            Transform catchPanel = canvas.transform.Find("CatchDecisionPanel");
+            Transform keepBtnT = catchPanel != null ? catchPanel.Find("KeepBtn") : null;
+            if (keepBtnT != null)
+            {
+                TMP_Text keepLbl = keepBtnT.GetComponentInChildren<TMP_Text>();
+                if (keepLbl != null) keepLbl.text = "Store in Inventory";
+            }
+
+            // 7. Ensure TitleDashboardModal exists on HUD_Canvas (Story Mode + Freeplay Mode dashboard on Play!)
+            Transform existingTitle = canvas.transform.Find("TitleDashboardModal");
+            GameObject titleObj = existingTitle != null
+                ? existingTitle.gameObject
+                : new GameObject("TitleDashboardModal", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+            if (existingTitle == null) titleObj.transform.SetParent(canvas.transform, false);
+            RectTransform tRt = titleObj.GetComponent<RectTransform>();
+            tRt.anchorMin = Vector2.zero;
+            tRt.anchorMax = Vector2.one;
+            tRt.offsetMin = Vector2.zero;
+            tRt.offsetMax = Vector2.zero;
+            TitleDashboardUI titleUi = titleObj.GetComponent<TitleDashboardUI>() ?? titleObj.AddComponent<TitleDashboardUI>();
+            Sprite heroKeyArt = EnsureSingleSprite("Assets/Art/Environment/BG_TitleDashboard_KeyArt.png", 100f, 2048, SpriteAlignment.Center, new Vector2(0.5f, 0.5f));
+            if (heroKeyArt != null)
+            {
+                // Use Bilinear filtering on the smooth digital key-art illustration so it looks razor-smooth!
+                TextureImporter ti = AssetImporter.GetAtPath("Assets/Art/Environment/BG_TitleDashboard_KeyArt.png") as TextureImporter;
+                if (ti != null && ti.filterMode != FilterMode.Bilinear)
+                {
+                    ti.filterMode = FilterMode.Bilinear;
+                    ti.SaveAndReimport();
+                    heroKeyArt = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Environment/BG_TitleDashboard_KeyArt.png");
+                }
+            }
+
+            SerializedObject soTitle = new SerializedObject(titleUi);
+            soTitle.FindProperty("hudController").objectReferenceValue = hudCtrl;
+            SerializedProperty illustProp = soTitle.FindProperty("heroIllustrationSprite");
+            if (illustProp != null) illustProp.objectReferenceValue = heroKeyArt;
+            soTitle.ApplyModifiedPropertiesWithoutUndo();
+            // Keep inactive in Edit Mode so the Scene/Game view stays unobstructed; activates automatically on Play!
+            titleObj.SetActive(false);
+
+            SerializedObject soHudTitle = new SerializedObject(hudCtrl);
+            SerializedProperty titleProp = soHudTitle.FindProperty("titleDashboardUi");
+            if (titleProp != null)
+            {
+                titleProp.objectReferenceValue = titleUi;
+                soHudTitle.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // 8. Add "Back to Dashboard" button inside SettingsModal next to Close
+            Transform settingsT = canvas.transform.Find("SettingsModal");
+            if (settingsT != null)
+            {
+                Transform closeBtnT = settingsT.Find("CloseSettingsBtn");
+                if (closeBtnT != null)
+                {
+                    RectTransform closeRt = closeBtnT.GetComponent<RectTransform>();
+                    if (closeRt != null)
+                    {
+                        closeRt.anchoredPosition = new Vector2(138f, -198f);
+                        closeRt.sizeDelta = new Vector2(210f, 44f);
+                    }
+                }
+
+                Transform backBtnT = settingsT.Find("BackToDashboardBtn");
+                Button backBtn;
+                if (backBtnT == null)
+                {
+                    GameObject btnObj = new GameObject("BackToDashboardBtn", typeof(RectTransform), typeof(Image), typeof(Button));
+                    btnObj.transform.SetParent(settingsT, false);
+                    RectTransform bRt = btnObj.GetComponent<RectTransform>();
+                    bRt.anchorMin = new Vector2(0.5f, 0.5f);
+                    bRt.anchorMax = new Vector2(0.5f, 0.5f);
+                    bRt.anchoredPosition = new Vector2(-132f, -198f);
+                    bRt.sizeDelta = new Vector2(246f, 44f);
+                    btnObj.GetComponent<Image>().color = new Color(0.22f, 0.34f, 0.54f, 1f);
+
+                    GameObject lblObj = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+                    lblObj.transform.SetParent(btnObj.transform, false);
+                    RectTransform lRt = lblObj.GetComponent<RectTransform>();
+                    lRt.anchorMin = Vector2.zero;
+                    lRt.anchorMax = Vector2.one;
+                    lRt.offsetMin = Vector2.zero;
+                    lRt.offsetMax = Vector2.zero;
+                    TextMeshProUGUI tmp = lblObj.GetComponent<TextMeshProUGUI>();
+                    TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
+                        "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
+                    if (font == null && TMP_Settings.instance != null) font = TMP_Settings.defaultFontAsset;
+                    if (font != null) tmp.font = font;
+                    tmp.text = "Back to Dashboard";
+                    tmp.fontSize = 18;
+                    tmp.fontStyle = FontStyles.Bold;
+                    tmp.alignment = TextAlignmentOptions.Center;
+                    tmp.color = new Color(0.96f, 0.94f, 0.90f, 1f);
+                    tmp.raycastTarget = false;
+
+                    backBtn = btnObj.GetComponent<Button>();
+                    UnityEventTools.AddPersistentListener(backBtn.onClick, hudCtrl.OnClickReturnToDashboard);
+                }
+                else
+                {
+                    backBtn = backBtnT.GetComponent<Button>();
+                    RectTransform bRt = backBtnT.GetComponent<RectTransform>();
+                    if (bRt != null)
+                    {
+                        bRt.anchoredPosition = new Vector2(-132f, -198f);
+                        bRt.sizeDelta = new Vector2(246f, 44f);
+                    }
+                }
+
+                SettingsPanelUI settingsUi = settingsT.GetComponent<SettingsPanelUI>();
+                if (settingsUi != null)
+                {
+                    SerializedObject soSettings = new SerializedObject(settingsUi);
+                    SerializedProperty hudProp = soSettings.FindProperty("hudController");
+                    if (hudProp != null) hudProp.objectReferenceValue = hudCtrl;
+                    SerializedProperty backProp = soSettings.FindProperty("backToDashboardButton");
+                    if (backProp != null) backProp.objectReferenceValue = backBtn;
+                    soSettings.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+
+            // 9. Ensure DaySummaryModal exists on HUD_Canvas (End-of-Day Summary shown after sleeping at Campfire/Van)
+            Transform existingSummary = canvas.transform.Find("DaySummaryModal");
+            GameObject summaryObj = existingSummary != null
+                ? existingSummary.gameObject
+                : new GameObject("DaySummaryModal", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+            if (existingSummary == null) summaryObj.transform.SetParent(canvas.transform, false);
+            RectTransform sRt = summaryObj.GetComponent<RectTransform>();
+            sRt.anchorMin = Vector2.zero;
+            sRt.anchorMax = Vector2.one;
+            sRt.offsetMin = Vector2.zero;
+            sRt.offsetMax = Vector2.zero;
+            DaySummaryModalUI summaryUi = summaryObj.GetComponent<DaySummaryModalUI>() ?? summaryObj.AddComponent<DaySummaryModalUI>();
+            SerializedObject soSummary = new SerializedObject(summaryUi);
+            soSummary.FindProperty("gameController").objectReferenceValue = gameCtrl;
+            soSummary.FindProperty("fishDatabase").objectReferenceValue = fishDb;
+            soSummary.ApplyModifiedPropertiesWithoutUndo();
+            summaryObj.SetActive(false);
+
+            SerializedObject soHudSummary = new SerializedObject(hudCtrl);
+            SerializedProperty summaryProp = soHudSummary.FindProperty("daySummaryModalUi");
+            if (summaryProp != null)
+            {
+                summaryProp.objectReferenceValue = summaryUi;
+                soHudSummary.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // 10. Ensure StoryPrologueModal exists on HUD_Canvas (First-person van forest drive prologue for Story Mode!)
+            Sprite proTwilight = EnsureSingleSprite("Assets/Art/Prologue/BG_Prologue_Road_Twilight.png",  100f, 2048, SpriteAlignment.Center, new Vector2(0.5f, 0.5f));
+            Sprite proDark     = EnsureSingleSprite("Assets/Art/Prologue/BG_Prologue_Road_DarkNight.png", 100f, 2048, SpriteAlignment.Center, new Vector2(0.5f, 0.5f));
+            Sprite proCockpit  = EnsureSingleSprite("Assets/Art/Prologue/UI_Prologue_VanCockpit_FPV.png", 100f, 2048, SpriteAlignment.Center, new Vector2(0.5f, 0.5f));
+
+            Transform existingPrologue = canvas.transform.Find("StoryPrologueModal");
+            GameObject prologueObj = existingPrologue != null
+                ? existingPrologue.gameObject
+                : new GameObject("StoryPrologueModal", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+            if (existingPrologue == null) prologueObj.transform.SetParent(canvas.transform, false);
+            RectTransform proRt = prologueObj.GetComponent<RectTransform>();
+            proRt.anchorMin = Vector2.zero;
+            proRt.anchorMax = Vector2.one;
+            proRt.offsetMin = Vector2.zero;
+            proRt.offsetMax = Vector2.zero;
+
+            StoryPrologueUI prologueUi = prologueObj.GetComponent<StoryPrologueUI>() ?? prologueObj.AddComponent<StoryPrologueUI>();
+            SerializedObject soPro = new SerializedObject(prologueUi);
+            soPro.FindProperty("roadTwilightSprite").objectReferenceValue = proTwilight;
+            soPro.FindProperty("roadDarkNightSprite").objectReferenceValue = proDark;
+            soPro.FindProperty("vanCockpitSprite").objectReferenceValue = proCockpit;
+            soPro.ApplyModifiedPropertiesWithoutUndo();
+            prologueObj.SetActive(false);
+
+            SerializedObject soHudPro = new SerializedObject(hudCtrl);
+            SerializedProperty proProp = soHudPro.FindProperty("storyPrologueUi");
+            if (proProp != null)
+            {
+                proProp.objectReferenceValue = prologueUi;
+                soHudPro.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // 11. Ensure StoryCampfireEncounterModal exists on HUD_Canvas (Third-person post-breakdown walk & Wanderer startle!)
+            Transform existingEnc = canvas.transform.Find("StoryCampfireEncounterModal");
+            GameObject encObj = existingEnc != null
+                ? existingEnc.gameObject
+                : new GameObject("StoryCampfireEncounterModal", typeof(RectTransform));
+            if (existingEnc == null) encObj.transform.SetParent(canvas.transform, false);
+            RectTransform encRt = encObj.GetComponent<RectTransform>();
+            encRt.anchorMin = Vector2.zero;
+            encRt.anchorMax = Vector2.one;
+            encRt.offsetMin = Vector2.zero;
+            encRt.offsetMax = Vector2.zero;
+
+            StoryCampfireEncounterUI encUi = encObj.GetComponent<StoryCampfireEncounterUI>() ?? encObj.AddComponent<StoryCampfireEncounterUI>();
+            WandererNpcController wandererNpc = Object.FindAnyObjectByType<WandererNpcController>();
+            GameObject fallenTreeObj = GameObject.Find("Prop_FallenTree_Roadblock");
+            SerializedObject soEnc = new SerializedObject(encUi);
+            soEnc.FindProperty("playerController").objectReferenceValue = playerCtrl;
+            soEnc.FindProperty("wandererNpc").objectReferenceValue = wandererNpc;
+            soEnc.FindProperty("fallenTreeRoadblock").objectReferenceValue = fallenTreeObj;
+            soEnc.ApplyModifiedPropertiesWithoutUndo();
+            encObj.SetActive(false);
+
+            SerializedObject soHudEnc = new SerializedObject(hudCtrl);
+            SerializedProperty encProp = soHudEnc.FindProperty("storyEncounterUi");
+            if (encProp != null)
+            {
+                encProp.objectReferenceValue = encUi;
+                soHudEnc.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // 12. Ensure FirstPlayTutorialModal exists on HUD_Canvas (Controls + Fishing tutorial & Post-First-Catch Upgrade Guide!)
+            Transform existingTut = canvas.transform.Find("FirstPlayTutorialModal");
+            GameObject tutObj = existingTut != null
+                ? existingTut.gameObject
+                : new GameObject("FirstPlayTutorialModal", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+            if (existingTut == null) tutObj.transform.SetParent(canvas.transform, false);
+            RectTransform tutRt = tutObj.GetComponent<RectTransform>();
+            tutRt.anchorMin = Vector2.zero;
+            tutRt.anchorMax = Vector2.one;
+            tutRt.offsetMin = Vector2.zero;
+            tutRt.offsetMax = Vector2.zero;
+
+            FirstPlayTutorialUI tutUi = tutObj.GetComponent<FirstPlayTutorialUI>() ?? tutObj.AddComponent<FirstPlayTutorialUI>();
+            tutObj.SetActive(false);
+
+            SerializedObject soHudTut = new SerializedObject(hudCtrl);
+            SerializedProperty tutProp = soHudTut.FindProperty("tutorialUi");
+            if (tutProp != null)
+            {
+                tutProp.objectReferenceValue = tutUi;
+                soHudTut.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // 13. Wrap JournalModal's JournalBody inside a clipped ScrollRect so long species facts never overflow the box
+            Transform journalModalT = canvas.transform.Find("JournalModal");
+            if (journalModalT != null && journalModalT.Find("JournalScrollView") == null)
+            {
+                Transform bodyT = journalModalT.Find("JournalBody");
+                TMP_Text bodyTmp = bodyT != null ? bodyT.GetComponent<TMP_Text>() : null;
+                if (bodyTmp != null)
+                {
+                    GameObject scrollObj = new GameObject("JournalScrollView", typeof(RectTransform), typeof(Image), typeof(ScrollRect));
+                    scrollObj.transform.SetParent(journalModalT, false);
+                    RectTransform srRt = scrollObj.GetComponent<RectTransform>();
+                    srRt.anchorMin = new Vector2(0.5f, 0.5f);
+                    srRt.anchorMax = new Vector2(0.5f, 0.5f);
+                    srRt.anchoredPosition = new Vector2(0f, 6f);
+                    srRt.sizeDelta = new Vector2(780f, 392f);
+                    scrollObj.GetComponent<Image>().color = new Color(0.04f, 0.05f, 0.14f, 0.92f);
+
+                    GameObject viewport = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
+                    viewport.transform.SetParent(scrollObj.transform, false);
+                    RectTransform vpRt = viewport.GetComponent<RectTransform>();
+                    vpRt.anchorMin = Vector2.zero;
+                    vpRt.anchorMax = Vector2.one;
+                    vpRt.offsetMin = new Vector2(14f, 10f);
+                    vpRt.offsetMax = new Vector2(-14f, -10f);
+                    viewport.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.004f);
+
+                    bodyT.SetParent(viewport.transform, false);
+                    RectTransform bRt = bodyTmp.rectTransform;
+                    bRt.anchorMin = new Vector2(0f, 1f);
+                    bRt.anchorMax = new Vector2(1f, 1f);
+                    bRt.pivot = new Vector2(0.5f, 1f);
+                    bRt.anchoredPosition = Vector2.zero;
+                    bRt.sizeDelta = new Vector2(0f, 372f);
+
+                    bodyTmp.fontSize = 15.5f;
+                    bodyTmp.textWrappingMode = TextWrappingModes.Normal;
+                    bodyTmp.overflowMode = TextOverflowModes.Overflow;
+                    bodyTmp.alignment = TextAlignmentOptions.TopLeft;
+
+                    ContentSizeFitter fitter = bodyT.GetComponent<ContentSizeFitter>() ?? bodyT.gameObject.AddComponent<ContentSizeFitter>();
+                    fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+                    fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+                    ScrollRect sr = scrollObj.GetComponent<ScrollRect>();
+                    sr.viewport = vpRt;
+                    sr.content = bRt;
+                    sr.horizontal = false;
+                    sr.vertical = true;
+                    sr.movementType = ScrollRect.MovementType.Clamped;
+                    sr.scrollSensitivity = 32f;
+
+                    Transform closeBtnT = journalModalT.Find("CloseJournalBtn");
+                    if (closeBtnT != null) closeBtnT.SetAsLastSibling();
+                }
+            }
+
+            // 14. Ensure StoryMutantDoubtModal exists on HUD_Canvas (First-person POV cutscene after first mutated fish in Story Mode!)
+            Sprite mutPovBg = EnsureSingleSprite("Assets/Art/Prologue/BG_Story_MutantInspection_FPV.png", 100f, 2048, SpriteAlignment.Center, new Vector2(0.5f, 0.5f));
+            Transform existingMut = canvas.transform.Find("StoryMutantDoubtModal");
+            GameObject mutObj = existingMut != null
+                ? existingMut.gameObject
+                : new GameObject("StoryMutantDoubtModal", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+            if (existingMut == null) mutObj.transform.SetParent(canvas.transform, false);
+            RectTransform mutRt = mutObj.GetComponent<RectTransform>();
+            mutRt.anchorMin = Vector2.zero;
+            mutRt.anchorMax = Vector2.one;
+            mutRt.offsetMin = Vector2.zero;
+            mutRt.offsetMax = Vector2.zero;
+
+            StoryMutantDoubtUI mutUi = mutObj.GetComponent<StoryMutantDoubtUI>() ?? mutObj.AddComponent<StoryMutantDoubtUI>();
+            SerializedObject soMut = new SerializedObject(mutUi);
+            soMut.FindProperty("povBackgroundSprite").objectReferenceValue = mutPovBg;
+            soMut.FindProperty("fishDatabase").objectReferenceValue = fishDb;
+            soMut.ApplyModifiedPropertiesWithoutUndo();
+            mutObj.SetActive(false);
+
+            SerializedObject soHudMut = new SerializedObject(hudCtrl);
+            SerializedProperty mutProp = soHudMut.FindProperty("storyMutantDoubtUi");
+            if (mutProp != null)
+            {
+                mutProp.objectReferenceValue = mutUi;
+                soHudMut.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // 15. Ensure dynamic LakeHazeFogOverlay sits behind HUD/modals (sibling 0) so fog thickens visibly with Lake Haze!
+            EcoHorrorManager ecoMgr = Object.FindAnyObjectByType<EcoHorrorManager>();
+            Transform existingFog = canvas.transform.Find("LakeHazeFogOverlay");
+            GameObject fogObj = existingFog != null
+                ? existingFog.gameObject
+                : new GameObject("LakeHazeFogOverlay", typeof(RectTransform));
+            if (existingFog == null) fogObj.transform.SetParent(canvas.transform, false);
+            fogObj.transform.SetSiblingIndex(0);
+            RectTransform fogRt = fogObj.GetComponent<RectTransform>();
+            fogRt.anchorMin = Vector2.zero;
+            fogRt.anchorMax = Vector2.one;
+            fogRt.offsetMin = Vector2.zero;
+            fogRt.offsetMax = Vector2.zero;
+
+            LakeHazeFogOverlayUI fogUi = fogObj.GetComponent<LakeHazeFogOverlayUI>() ?? fogObj.AddComponent<LakeHazeFogOverlayUI>();
+            SerializedObject soFog = new SerializedObject(fogUi);
+            soFog.FindProperty("ecoHorrorManager").objectReferenceValue = ecoMgr;
+            soFog.ApplyModifiedPropertiesWithoutUndo();
+            fogObj.SetActive(true);
+
+            SerializedObject soHudFog = new SerializedObject(hudCtrl);
+            SerializedProperty fogProp = soHudFog.FindProperty("lakeHazeFogOverlay");
+            if (fogProp != null)
+            {
+                fogProp.objectReferenceValue = fogUi;
+                soHudFog.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // 16. Ensure StoryEndingModal exists on HUD_Canvas with all 3 ending illustrations (Good, ??? Choice, Bad)!
+            Sprite endGood   = EnsureBilinearIllustrationSprite("Assets/Art/Endings/BG_Ending_Good_Rescue.png");
+            Sprite endSecret = EnsureBilinearIllustrationSprite("Assets/Art/Endings/BG_Ending_Secret_Choice.png");
+            Sprite endBad    = EnsureBilinearIllustrationSprite("Assets/Art/Endings/BG_Ending_Bad_Fog.png");
+
+            Transform existingEnd = canvas.transform.Find("StoryEndingModal");
+            GameObject endObj = existingEnd != null
+                ? existingEnd.gameObject
+                : new GameObject("StoryEndingModal", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+            if (existingEnd == null) endObj.transform.SetParent(canvas.transform, false);
+            RectTransform endRt = endObj.GetComponent<RectTransform>();
+            endRt.anchorMin = Vector2.zero;
+            endRt.anchorMax = Vector2.one;
+            endRt.offsetMin = Vector2.zero;
+            endRt.offsetMax = Vector2.zero;
+
+            StoryEndingUI endUi = endObj.GetComponent<StoryEndingUI>() ?? endObj.AddComponent<StoryEndingUI>();
+            SerializedObject soEnd = new SerializedObject(endUi);
+            soEnd.FindProperty("goodEndingSprite").objectReferenceValue = endGood;
+            soEnd.FindProperty("secretEndingSprite").objectReferenceValue = endSecret;
+            soEnd.FindProperty("badEndingSprite").objectReferenceValue = endBad;
+            soEnd.ApplyModifiedPropertiesWithoutUndo();
+            endObj.SetActive(false);
+
+            SerializedObject soHudEnd = new SerializedObject(hudCtrl);
+            SerializedProperty endProp = soHudEnd.FindProperty("storyEndingUi");
+            if (endProp != null)
+            {
+                endProp.objectReferenceValue = endUi;
+                soHudEnd.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // 17. Import & configure 9-slice borders on all handcrafted Dialog / Narrative / Instruction UI frames & Character Bust Portraits!
+            EnsureNineSliceUiSprite("Assets/Resources/UI/UI_Frame_Traveler.png",       new Vector4(24, 24, 24, 24));
+            EnsureNineSliceUiSprite("Assets/Resources/UI/UI_Frame_Wanderer.png",       new Vector4(24, 24, 24, 24));
+            EnsureNineSliceUiSprite("Assets/Resources/UI/UI_Frame_Narrative.png",      new Vector4(24, 24, 24, 24));
+            EnsureNineSliceUiSprite("Assets/Resources/UI/UI_Frame_Instruction.png",    new Vector4(24, 24, 24, 24));
+            Sprite promptFrameSp = EnsureNineSliceUiSprite("Assets/Resources/UI/UI_Frame_Prompt.png", new Vector4(24, 24, 24, 24));
+            EnsureNineSliceUiSprite("Assets/Resources/UI/UI_Btn_Crafted.png",          new Vector4(12, 12, 12, 12));
+            EnsureNineSliceUiSprite("Assets/Resources/UI/UI_Bubble_Tail_Wanderer.png", Vector4.zero);
+
+            Sprite roundedBubbleSp = EnsureBilinearUiSprite("Assets/Resources/UI/UI_SpeechBubble_Black.png", new Vector4(24, 24, 24, 24));
+            EnsureBilinearUiSprite("Assets/Resources/UI/UI_ChoiceRow_Selected.png",    new Vector4(16, 16, 16, 16));
+            EnsureBilinearUiSprite("Assets/Resources/UI/UI_ChoiceRow_Normal.png",      new Vector4(8, 8, 8, 8));
+            EnsureBilinearUiSprite("Assets/Resources/UI/UI_Caret_Down.png",            Vector4.zero);
+            EnsureBilinearUiSprite("Assets/Resources/UI/Portrait_Traveler_Bust.png",   Vector4.zero);
+            EnsureBilinearUiSprite("Assets/Resources/UI/Portrait_Wanderer_Bust.png",   Vector4.zero);
+
+            // Skin existing Edit-Mode WandererSpeechBubble cleanly to rounded matte-black
+            Transform bubbleT = canvas.transform.Find("WandererSpeechBubble");
+            if (bubbleT != null)
+            {
+                Image bImg = bubbleT.GetComponent<Image>();
+                if (bImg != null && roundedBubbleSp != null)
+                {
+                    bImg.sprite = roundedBubbleSp;
+                    bImg.type = Image.Type.Sliced;
+                    bImg.color = Color.white;
+                }
+                Transform innerT = bubbleT.Find("BubbleInner");
+                if (innerT != null) innerT.gameObject.SetActive(false);
+                Transform tailT = bubbleT.Find("BubbleTail");
+                if (tailT != null) tailT.gameObject.SetActive(false);
+            }
+
+            // Skin existing Edit-Mode floating [E] world prompts with carved wood & brass plaques
+            Transform promptsLayer = canvas.transform.Find("ProximityPrompts_Layer");
+            if (promptsLayer != null && promptFrameSp != null)
+            {
+                for (int i = 0; i < promptsLayer.childCount; i++)
+                {
+                    Transform prT = promptsLayer.GetChild(i);
+                    Image prImg = prT.GetComponent<Image>();
+                    if (prImg != null) { prImg.sprite = promptFrameSp; prImg.type = Image.Type.Sliced; prImg.color = Color.white; }
+                    Transform accent = prT.Find("AccentBar");
+                    if (accent != null) accent.gameObject.SetActive(false);
+                }
+            }
+
+            // 18. Slow down Day->Night cycle to 10 minutes (600s) and enforce sleep-in-van to advance to next day!
+            DayWeatherFSM fsmToTune = Object.FindAnyObjectByType<DayWeatherFSM>();
+            if (fsmToTune != null)
+            {
+                SerializedObject soFsm = new SerializedObject(fsmToTune);
+                SerializedProperty secProp = soFsm.FindProperty("secondsPerInGameDay");
+                SerializedProperty sleepProp = soFsm.FindProperty("requireSleepForNextDay");
+                SerializedProperty autoProp = soFsm.FindProperty("autoAdvanceDays");
+                if (secProp != null) secProp.floatValue = 600f;
+                if (sleepProp != null) sleepProp.boolValue = true;
+                if (autoProp != null) autoProp.boolValue = true;
+                soFsm.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            WeatherPanoramaController panoToTune = Object.FindAnyObjectByType<WeatherPanoramaController>();
+            if (panoToTune != null)
+            {
+                SerializedObject soPano = new SerializedObject(panoToTune);
+                SerializedProperty duskProp = soPano.FindProperty("duskStartProgress");
+                SerializedProperty nightProp = soPano.FindProperty("nightStartProgress");
+                if (duskProp != null) duskProp.floatValue = 0.60f;
+                if (nightProp != null) nightProp.floatValue = 0.84f;
+                soPano.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // 19. Ensure AchievementsModal exists on HUD_Canvas with Ending thumbnail art & wired to TitleDashboard + HUD!
+            Transform existingAch = canvas.transform.Find("AchievementsModal");
+            GameObject achObj = existingAch != null
+                ? existingAch.gameObject
+                : new GameObject("AchievementsModal", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+            if (existingAch == null) achObj.transform.SetParent(canvas.transform, false);
+            RectTransform achRt = achObj.GetComponent<RectTransform>();
+            achRt.anchorMin = Vector2.zero;
+            achRt.anchorMax = Vector2.one;
+            achRt.offsetMin = Vector2.zero;
+            achRt.offsetMax = Vector2.zero;
+
+            AchievementsModalUI achUi = achObj.GetComponent<AchievementsModalUI>() ?? achObj.AddComponent<AchievementsModalUI>();
+            SerializedObject soAch = new SerializedObject(achUi);
+            soAch.FindProperty("goodEndingSprite").objectReferenceValue = endGood;
+            soAch.FindProperty("badEndingSprite").objectReferenceValue = endBad;
+            soAch.FindProperty("secretEndingSprite").objectReferenceValue = endSecret;
+            soAch.ApplyModifiedPropertiesWithoutUndo();
+            achObj.SetActive(false);
+
+            SerializedObject soHudAch = new SerializedObject(hudCtrl);
+            SerializedProperty achHudProp = soHudAch.FindProperty("achievementsModalUi");
+            if (achHudProp != null)
+            {
+                achHudProp.objectReferenceValue = achUi;
+                soHudAch.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            if (titleUi != null)
+            {
+                SerializedObject soTitleAch = new SerializedObject(titleUi);
+                SerializedProperty achTitleProp = soTitleAch.FindProperty("achievementsModalUi");
+                if (achTitleProp != null)
+                {
+                    achTitleProp.objectReferenceValue = achUi;
+                    soTitleAch.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+
+            Debug.Log("[StrandedAngler] Wired Achievements & Endings Gallery Modal + Completed-Story Dashboard (New Game only)!");
+        }
+
+        private static Sprite EnsureBilinearUiSprite(string assetPath, Vector4 border)
+        {
+            if (!File.Exists(assetPath)) return null;
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceSynchronousImport);
+            TextureImporter ti = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (ti != null)
+            {
+                bool changed =
+                    ti.textureType != TextureImporterType.Sprite ||
+                    ti.spriteImportMode != SpriteImportMode.Single ||
+                    ti.filterMode != FilterMode.Bilinear ||
+                    ti.textureCompression != TextureImporterCompression.Uncompressed ||
+                    ti.mipmapEnabled ||
+                    Vector4.Distance(ti.spriteBorder, border) > 0.1f;
+
+                if (changed)
+                {
+                    ti.textureType = TextureImporterType.Sprite;
+                    ti.spriteImportMode = SpriteImportMode.Single;
+                    ti.spritePixelsPerUnit = 100f;
+                    ti.filterMode = FilterMode.Bilinear;
+                    ti.mipmapEnabled = false;
+                    ti.textureCompression = TextureImporterCompression.Uncompressed;
+                    ti.maxTextureSize = 1024;
+                    ti.alphaIsTransparency = true;
+                    ti.spriteBorder = border;
+                    ti.SaveAndReimport();
+                }
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+        }
+
+        private static Sprite EnsureNineSliceUiSprite(string assetPath, Vector4 border)
+        {
+            if (!File.Exists(assetPath)) return null;
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceSynchronousImport);
+            TextureImporter ti = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (ti != null)
+            {
+                bool changed =
+                    ti.textureType != TextureImporterType.Sprite ||
+                    ti.spriteImportMode != SpriteImportMode.Single ||
+                    ti.filterMode != FilterMode.Point ||
+                    ti.textureCompression != TextureImporterCompression.Uncompressed ||
+                    ti.mipmapEnabled ||
+                    Vector4.Distance(ti.spriteBorder, border) > 0.1f;
+
+                if (changed)
+                {
+                    ti.textureType = TextureImporterType.Sprite;
+                    ti.spriteImportMode = SpriteImportMode.Single;
+                    ti.spritePixelsPerUnit = 100f;
+                    ti.filterMode = FilterMode.Point;
+                    ti.mipmapEnabled = false;
+                    ti.textureCompression = TextureImporterCompression.Uncompressed;
+                    ti.alphaIsTransparency = true;
+                    ti.spriteBorder = border;
+                    ti.SaveAndReimport();
+                }
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+        }
+
+        private static void ApplySceneCraftedBtn(Transform btnT, Sprite btnSp, Color tint, Color txtCol)
+        {
+            if (btnT == null) return;
+            Image img = btnT.GetComponent<Image>();
+            if (img != null)
+            {
+                if (btnSp != null) { img.sprite = btnSp; img.type = Image.Type.Sliced; }
+                img.color = tint;
+            }
+            TMP_Text lbl = btnT.GetComponentInChildren<TMP_Text>();
+            if (lbl != null) lbl.color = txtCol;
+        }
+
+        private static Sprite EnsureBilinearIllustrationSprite(string assetPath)
+        {
+            Sprite spr = EnsureSingleSprite(assetPath, 100f, 2048, SpriteAlignment.Center, new Vector2(0.5f, 0.5f));
+            if (spr != null)
+            {
+                TextureImporter ti = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+                if (ti != null && ti.filterMode != FilterMode.Bilinear)
+                {
+                    ti.filterMode = FilterMode.Bilinear;
+                    ti.SaveAndReimport();
+                    spr = AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+                }
+            }
+            return spr;
+        }
+
+        private static Material EnsurePlayerRodSwapMaterial()
+        {
+            const string shaderPath = "Assets/Shaders/WildDrift_PlayerRodSwap2D.shader";
+            const string matPath = "Assets/Art/Materials/Mat_PlayerRodSwap.mat";
+
+            Shader sh = Shader.Find("WildDrift/URP2D_PlayerRodSwap");
+            if (sh == null && File.Exists(shaderPath))
+            {
+                AssetDatabase.ImportAsset(shaderPath, ImportAssetOptions.ForceSynchronousImport);
+                sh = Shader.Find("WildDrift/URP2D_PlayerRodSwap");
+            }
+            if (sh == null) return null;
+
+            string dir = Path.GetDirectoryName(matPath);
+            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
+
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null)
+            {
+                mat = new Material(sh);
+                AssetDatabase.CreateAsset(mat, matPath);
+            }
+            else if (mat.shader != sh)
+            {
+                mat.shader = sh;
+            }
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Texture2D EnsureRodMaskTexture(string assetPath)
+        {
+            if (!File.Exists(assetPath))
+            {
+                Debug.LogWarning("[StrandedAngler] Missing rod mask texture: " + assetPath);
+                return null;
+            }
+
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceSynchronousImport);
+            TextureImporter importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer != null)
+            {
+                bool needsReimport =
+                    importer.textureType != TextureImporterType.Default ||
+                    importer.sRGBTexture ||
+                    importer.filterMode != FilterMode.Point ||
+                    importer.mipmapEnabled ||
+                    importer.textureCompression != TextureImporterCompression.Uncompressed ||
+                    importer.maxTextureSize < 4096 ||
+                    importer.npotScale != TextureImporterNPOTScale.None ||
+                    importer.wrapMode != TextureWrapMode.Clamp ||
+                    importer.alphaIsTransparency;
+
+                if (needsReimport)
+                {
+                    importer.textureType = TextureImporterType.Default;
+                    importer.sRGBTexture = false;
+                    importer.filterMode = FilterMode.Point;
+                    importer.mipmapEnabled = false;
+                    importer.textureCompression = TextureImporterCompression.Uncompressed;
+                    importer.maxTextureSize = 4096;
+                    importer.npotScale = TextureImporterNPOTScale.None;
+                    importer.wrapMode = TextureWrapMode.Clamp;
+                    importer.alphaIsTransparency = false;
+                    importer.SaveAndReimport();
+                }
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+        }
+
+        private static void SetMenuBtnText(Transform t, string text)
+        {
+            if (t == null) return;
+            TMP_Text lbl = t.GetComponentInChildren<TMP_Text>();
+            if (lbl != null) lbl.text = text;
+        }
+
+        private static void SetInvMenuBtnY(Transform t, float y)
+        {
+            if (t == null) return;
+            RectTransform rt = t.GetComponent<RectTransform>();
+            if (rt != null) rt.anchoredPosition = new Vector2(0f, y);
         }
     }
 }

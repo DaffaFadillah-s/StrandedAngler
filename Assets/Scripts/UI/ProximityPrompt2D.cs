@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace StrandedAngler.UI
 {
@@ -49,12 +50,37 @@ namespace StrandedAngler.UI
         {
             _rect = GetComponent<RectTransform>();
             _group = GetComponent<CanvasGroup>();
+            ApplyHandcraftedPromptSkin();
             _group.alpha = 0f;
             _group.interactable = false;
             _group.blocksRaycasts = false;
             _rect.localScale = Vector3.one * 0.6f;
             _phaseSeed = Random.Range(0f, Mathf.PI * 2f);
             _smoothedSideSign = preferRightSide ? 1f : -1f;
+        }
+
+        private void ApplyHandcraftedPromptSkin()
+        {
+            Image bg = GetComponent<Image>();
+            if (bg != null)
+            {
+                WildDriftDialogTheme.ApplyPromptFrame(bg);
+            }
+            if (_rect != null && _rect.sizeDelta.y < 48f)
+            {
+                _rect.sizeDelta = new Vector2(Mathf.Max(_rect.sizeDelta.x, 286f), 50f);
+            }
+            Transform accentBar = transform.Find("AccentBar");
+            if (accentBar != null) accentBar.gameObject.SetActive(false);
+
+            if (labelText != null)
+            {
+                labelText.color = WildDriftDialogTheme.IvoryText;
+                labelText.fontSize = 17.5f;
+                RectTransform lRt = labelText.rectTransform;
+                lRt.anchoredPosition = Vector2.zero;
+                lRt.sizeDelta = new Vector2(-34f, 0f);
+            }
         }
 
         private void Start()

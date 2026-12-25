@@ -49,6 +49,13 @@ namespace StrandedAngler.Fishing
         private float _stateTimer;
 
         public float CurrentBobberWorldX => _currentBobberX;
+
+        /// <summary>Updates the dynamic fishing line colors to match the active rod tier or cosmetic rod skin.</summary>
+        public void SetLinePalette(Color slackColor, Color tautColor)
+        {
+            lineSlackColor = slackColor;
+            lineTautColor = tautColor;
+        }
         private float _dipOffset;
         private float _dipVelocity;
 

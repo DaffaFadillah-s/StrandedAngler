@@ -24,7 +24,7 @@ namespace StrandedAngler.World
         [SerializeField] private FishingBobberView2D bobberView;
 
         [Header("Underwater Cutaway Bounds")]
-        [SerializeField] private int activeFishCount = 9;
+        [SerializeField] private int activeFishCount = 13;
         [SerializeField] private float minSwimX = 18.2f;
         [SerializeField] private float maxSwimX = 43.8f;
         [SerializeField] private float waterSurfaceY = -2.25f;
@@ -148,42 +148,56 @@ namespace StrandedAngler.World
 
         private List<string> BuildBalancedWeatherRoster(WeatherType weather, int corruption, int count)
         {
-            // Curated natural mix: shallow Nila school, dock-piling Gabus, mid-water Belida & weather specials,
-            // plus 1 majestic Kalimantan Super Red Arwana & 1 deep Sulawesi Coelacanth!
-            var list = new List<string>(count)
-            {
-                "fish_nila_merah",
-                "fish_nila_merah",
-                "fish_nila_merah",
-                "fish_gabus_haruan",
-                "fish_gabus_haruan",
-                "fish_belida_sumatera"
-            };
+            // Rich, lively multi-species mix tailored to each weather & corruption tier across all 20 species!
+            var list = new List<string>(count);
 
             if (weather == WeatherType.Snow)
             {
+                list.Add("fish_salju_smelt");
+                list.Add("fish_salju_smelt");
+                list.Add("fish_mas_koi");
+                list.Add("fish_nila_merah");
                 list.Add("fish_frost_char");
+                list.Add("fish_kristal_trout");
+                list.Add("fish_gurame_batik");
+                list.Add("fish_belida_sumatera");
+                list.Add("fish_jelawat_emas");
                 list.Add("fish_frost_sturgeon");
+                list.Add("fish_pelangi_papua");
+                list.Add(corruption >= 30 ? "fish_pari_kabut" : "fish_arwana_super_red");
+                list.Add("fish_raja_laut_coelacanth");
             }
             else if (weather == WeatherType.Rainstorm)
             {
+                list.Add("fish_lele_hitam");
+                list.Add("fish_nila_merah");
+                list.Add("fish_gabus_haruan");
+                list.Add("fish_mas_koi");
                 list.Add("fish_patin_sungai");
-                list.Add("fish_patin_sungai");
+                list.Add("fish_baung_sungai");
+                list.Add("fish_cupang_raksasa");
+                list.Add("fish_toman_raja");
+                list.Add("fish_belida_sumatera");
+                list.Add("fish_sidat_raksasa");
+                list.Add("fish_pelangi_papua");
+                list.Add("fish_pari_kabut");
+                list.Add("fish_raja_laut_coelacanth");
             }
-            else
+            else // Autumn / Normal
             {
-                list.Add("fish_patin_sungai");
+                list.Add("fish_nila_merah");
+                list.Add("fish_mas_koi");
+                list.Add("fish_gurame_batik");
+                list.Add("fish_gabus_haruan");
+                list.Add("fish_lele_hitam");
+                list.Add("fish_cupang_raksasa");
+                list.Add("fish_baung_sungai");
+                list.Add("fish_jelawat_emas");
+                list.Add("fish_belida_sumatera");
+                list.Add("fish_toman_raja");
+                list.Add("fish_pelangi_papua");
                 list.Add("fish_arwana_super_red");
-            }
-
-            list.Add(corruption >= 25 || weather == WeatherType.Rainstorm
-                ? "fish_raja_laut_coelacanth"
-                : "fish_arwana_super_red");
-
-            // Ensure Deep Coelacanth also makes a mysterious appearance in the 9th slot
-            if (!list.Contains("fish_raja_laut_coelacanth") && count >= 9)
-            {
-                list[list.Count - 1] = "fish_raja_laut_coelacanth";
+                list.Add(corruption >= 25 ? "fish_pari_kabut" : "fish_raja_laut_coelacanth");
             }
 
             return list;
@@ -215,62 +229,81 @@ namespace StrandedAngler.World
             switch (speciesId)
             {
                 case "fish_nila_merah":
-                    xRange = new Vector2(18.0f, 38.5f);
-                    depthY = Random.Range(shallowMinY, -3.20f);
-                    speed = Random.Range(0.75f, 1.10f);
-                    scale = Random.Range(0.88f, 1.04f);
-                    tint = Random.Range(0.14f, 0.24f);
+                case "fish_mas_koi":
+                case "fish_salju_smelt":
+                    xRange = new Vector2(18.0f, 39.5f);
+                    depthY = Random.Range(shallowMinY, -3.15f);
+                    speed = Random.Range(0.78f, 1.18f);
+                    scale = Random.Range(0.86f, 1.04f);
+                    tint = Random.Range(0.10f, 0.20f);
+                    break;
+
+                case "fish_cupang_raksasa":
+                case "fish_gurame_batik":
+                    xRange = new Vector2(17.5f, 35.5f);
+                    depthY = Random.Range(shallowMinY, -3.28f);
+                    speed = Random.Range(0.55f, 0.85f);
+                    scale = Random.Range(0.90f, 1.04f);
+                    tint = Random.Range(0.10f, 0.22f);
                     break;
 
                 case "fish_gabus_haruan":
+                case "fish_lele_hitam":
                     // Loves lurking around submerged wooden pier pilings!
                     xRange = slotIndex % 2 == 0 ? new Vector2(16.2f, 31.5f) : new Vector2(22.0f, 39.0f);
-                    depthY = Random.Range(-2.95f, -3.65f);
-                    speed = Random.Range(0.62f, 0.90f);
+                    depthY = Random.Range(-2.95f, -3.72f);
+                    speed = Random.Range(0.62f, 0.92f);
                     scale = Random.Range(0.94f, 1.06f);
-                    tint = Random.Range(0.20f, 0.30f);
+                    tint = Random.Range(0.18f, 0.28f);
                     break;
 
                 case "fish_patin_sungai":
+                case "fish_baung_sungai":
                 case "fish_frost_char":
-                    depthY = Random.Range(-3.15f, -3.95f);
-                    speed = Random.Range(0.95f, 1.28f);
-                    scale = Random.Range(0.92f, 1.05f);
-                    tint = Random.Range(0.24f, 0.34f);
+                case "fish_kristal_trout":
+                    depthY = Random.Range(-3.12f, -3.92f);
+                    speed = Random.Range(0.92f, 1.28f);
+                    scale = Random.Range(0.92f, 1.06f);
+                    tint = Random.Range(0.20f, 0.30f);
                     break;
 
                 case "fish_belida_sumatera":
+                case "fish_toman_raja":
+                case "fish_jelawat_emas":
                     xRange = new Vector2(21.0f, 42.5f);
                     depthY = Random.Range(-3.25f, -4.05f);
-                    speed = Random.Range(0.72f, 0.96f);
+                    speed = Random.Range(0.74f, 1.02f);
                     scale = Random.Range(0.96f, 1.08f);
-                    tint = Random.Range(0.22f, 0.32f);
+                    tint = Random.Range(0.18f, 0.28f);
                     break;
 
                 case "fish_arwana_super_red":
-                    xRange = new Vector2(24.0f, 43.5f);
-                    depthY = Random.Range(-3.55f, -4.30f);
-                    speed = Random.Range(0.68f, 0.88f);
+                case "fish_pelangi_papua":
+                    xRange = new Vector2(23.5f, 43.5f);
+                    depthY = Random.Range(-3.35f, -4.15f);
+                    speed = Random.Range(0.68f, 0.92f);
                     scale = 1.06f;
-                    tint = 0.18f; // Keep blazing crimson-gold scales vibrant underwater!
+                    tint = 0.14f; // Keep vibrant crimson/rainbow scales glowing underwater!
                     break;
 
                 case "fish_frost_sturgeon":
+                case "fish_sidat_raksasa":
                     xRange = new Vector2(20.0f, 43.5f);
-                    depthY = Random.Range(-4.05f, deepMaxY);
-                    speed = Random.Range(0.55f, 0.76f);
-                    scale = 1.05f;
-                    tint = 0.34f;
+                    depthY = Random.Range(-3.95f, deepMaxY);
+                    speed = Random.Range(0.55f, 0.80f);
+                    scale = 1.06f;
+                    tint = 0.30f;
                     sortOrder = -5;
                     break;
 
+                case "fish_pari_kabut":
                 case "fish_raja_laut_coelacanth":
                 default:
-                    xRange = new Vector2(19.5f, 42.5f);
-                    depthY = Random.Range(-4.20f, deepMaxY);
-                    speed = Random.Range(0.46f, 0.64f);
-                    scale = 1.06f;
-                    tint = 0.32f;
+                    xRange = new Vector2(19.5f, 43.0f);
+                    depthY = Random.Range(-4.05f, deepMaxY);
+                    speed = Random.Range(0.44f, 0.64f);
+                    scale = speciesId == "fish_pari_kabut" ? 1.12f : 1.06f;
+                    tint = 0.26f;
                     sortOrder = -5;
                     break;
             }

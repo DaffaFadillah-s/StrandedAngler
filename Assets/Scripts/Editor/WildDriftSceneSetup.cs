@@ -207,7 +207,7 @@ namespace StrandedAngler.EditorTools
             // 7c. Top HUD Texts (offset cleanly to the right of the 3-Line Hamburger button)
             TMP_Text topLeft = CreateText(canvasObj.transform, "DayWeatherText", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(98, -32), new Vector2(780, 40), "Day 1 | Autumn | Lake Haze: 0%", 25, TextAlignmentOptions.Left);
             TMP_Text statsHud = CreateText(canvasObj.transform, "StatsHudText", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(98, -68), new Vector2(860, 32), "Rod: Driftwood Rod | Luck 10% | Focus Bar 18%", 19, TextAlignmentOptions.Left);
-            TMP_Text topRight = CreateText(canvasObj.transform, "CoinsBucketText", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-36, -32), new Vector2(760, 40), "Coins: 0g | Bucket: 0 | Journal: 0/8", 25, TextAlignmentOptions.Right);
+            TMP_Text topRight = CreateText(canvasObj.transform, "CoinsBucketText", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-36, -32), new Vector2(760, 40), "Coins: 0g | Bucket: 0 | Journal: 0/20", 25, TextAlignmentOptions.Right);
             TMP_Text bottomPrompt = CreateText(canvasObj.transform, "BottomPromptText", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 36), new Vector2(1400, 40), "Move: [A/D]   Run: [Shift]   Crouch: [S]   Hop: [Space]   Interact: [E]   Top-Left [Menu]: Shop & Settings", 21, TextAlignmentOptions.Center);
             PlaceCornerText(topLeft, 0f, new Vector2(98, -32));
             PlaceCornerText(statsHud, 0f, new Vector2(98, -68));
@@ -532,17 +532,22 @@ namespace StrandedAngler.EditorTools
             TMP_Text statusText = CreateText(panel.transform, "SettingsStatusText", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(0f, -144f), new Vector2(580f, 46f), "Adjust audio, atmosphere, or reset test progress safely.", 17, TextAlignmentOptions.Center);
 
-            Button btnClose = CreateLightTextButton(panel.transform, "CloseSettingsBtn", new Vector2(0f, -198f), new Vector2(200f, 44f),
+            Button btnBackDash = CreateLightTextButton(panel.transform, "BackToDashboardBtn", new Vector2(-132f, -198f), new Vector2(246f, 44f),
+                "Back to Dashboard", new Color(0.22f, 0.34f, 0.54f, 1f));
+
+            Button btnClose = CreateLightTextButton(panel.transform, "CloseSettingsBtn", new Vector2(138f, -198f), new Vector2(210f, 44f),
                 "Close", new Color(0.26f, 0.28f, 0.40f, 1f));
 
             UnityEventTools.AddPersistentListener(btnAtmos.onClick, settingsUi.OnClickToggleAtmosphere);
             UnityEventTools.AddPersistentListener(btnAutoDay.onClick, settingsUi.OnClickToggleAutoDay);
             UnityEventTools.AddPersistentListener(btnReset.onClick, settingsUi.OnClickResetSaveData);
+            UnityEventTools.AddPersistentListener(btnBackDash.onClick, hud.OnClickReturnToDashboard);
             UnityEventTools.AddPersistentListener(btnClose.onClick, hud.CloseAllModals);
 
             SetField(settingsUi, "gameController", gameController);
             SetField(settingsUi, "dayWeatherFsm", weatherFsm);
             SetField(settingsUi, "fogParallaxRoot", fogParallax);
+            SetField(settingsUi, "hudController", hud);
             SetField(settingsUi, "volumeSlider", volSlider);
             SetField(settingsUi, "volumeValueText", volLabel);
             SetField(settingsUi, "atmosphereBtnLabel", atmosLabel);
@@ -550,6 +555,7 @@ namespace StrandedAngler.EditorTools
             SetField(settingsUi, "resetSaveButtonBg", resetBg);
             SetField(settingsUi, "resetSaveBtnLabel", resetLabel);
             SetField(settingsUi, "settingsStatusText", statusText);
+            SetField(settingsUi, "backToDashboardButton", btnBackDash);
 
             return anim;
         }

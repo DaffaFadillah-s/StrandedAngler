@@ -53,6 +53,7 @@ namespace StrandedAngler.Player
         [Header("Interaction Events")]
         public UnityEvent onInteractTriggered;
         public UnityEvent onJournalToggleTriggered;
+        public UnityEvent onInventoryToggleTriggered = new UnityEvent();
 
         private Rigidbody2D _rb;
         private Func<bool> _uiInputBlockChecker;
@@ -87,6 +88,8 @@ namespace StrandedAngler.Player
         private float _peakRecentRunSpeed;
 
         private float _groundBaselineY = -1.5f;
+        private float _defaultMinWorldX;
+        private float _defaultMaxWorldX;
         private float _moveInputX;
         private float _smoothedVelX;
         private bool _isRunning;
@@ -119,6 +122,8 @@ namespace StrandedAngler.Player
             _rb = GetComponent<Rigidbody2D>();
             _rb.freezeRotation = true;
             _groundBaselineY = transform.position.y;
+            _defaultMinWorldX = minWorldX;
+            _defaultMaxWorldX = maxWorldX;
 
             if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
             if (animator == null) animator = GetComponentInChildren<Animator>();
@@ -201,6 +206,11 @@ namespace StrandedAngler.Player
             if (kb.jKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)
             {
                 onJournalToggleTriggered?.Invoke();
+            }
+
+            if (kb.iKey.wasPressedThisFrame || kb.bKey.wasPressedThisFrame)
+            {
+                onInventoryToggleTriggered?.Invoke();
             }
 
             if (!uiBlocked && kb.eKey.wasPressedThisFrame)
@@ -452,6 +462,60 @@ namespace StrandedAngler.Player
                 _rb.linearVelocity = Vector2.zero;
             }
             transform.position = pos;
+        }
+
+        public void TriggerStartleRecoil(float recoilLeftDistance = 0.65f)
+        {
+            _moveInputX = 0f;
+            _smoothedVelX = 0f;
+            _isRunning = false;
+            _isCrouching = false;
+            if (_rb != null) _rb.linearVelocity = Vector2.zero;
+
+            Vector3 p = transform.position;
+            p.x = Mathf.Clamp(p.x - Mathf.Abs(recoilLeftDistance), minWorldX, maxWorldX);
+            transform.position = p;
+
+            _isHopping = true;
+            _hopLiftY = 0.05f;
+            _hopVelocityY = 4.1f;
+            SetFacing(true);
+            motionVfx?.SpawnDustBurst(new Vector3(p.x, _groundBaselineY, 0f), 0.8f, 5);
+            if (jumpFrames != null && jumpFrames.Length > 0)
+            {
+                pixelAnimator?.Play(jumpFrames, 14f, false, true);
+            }
+        }
+
+        public void SetWorldXBounds(float minX, float maxX)
+        {
+            minWorldX = minX;
+            maxWorldX = maxX;
+        }
+
+        public void ResetWorldXBounds()
+        {
+            minWorldX = _defaultMinWorldX;
+            maxWorldX = _defaultMaxWorldX;
+        }
+
+        public void TeleportToX(float worldX, bool faceRight = true)
+        {
+            _moveInputX = 0f;
+            _smoothedVelX = 0f;
+            _isRunning = false;
+            _isCrouching = false;
+            _isHopping = false;
+            _hopLiftY = 0f;
+            _hopVelocityY = 0f;
+            if (_rb != null) _rb.linearVelocity = Vector2.zero;
+
+            Vector3 p = transform.position;
+            p.x = worldX;
+            p.y = _groundBaselineY;
+            transform.position = p;
+            SetFacing(faceRight);
+            UpdateLocomotionAnimation(0f, false, false);
         }
 
         public void SetFishingLock(bool locked, bool facePierRight = true)

@@ -169,16 +169,28 @@ namespace StrandedAngler.Data
             return candidates[candidates.Count - 1].species;
         }
 
-        public CaughtFishRecord GenerateCatchInstance(FishSpeciesData species, float sellBonusPercent = 0f)
+        public CaughtFishRecord GenerateCatchInstance(FishSpeciesData species, float sellBonusPercent = 0f, int ecosystemCorruption = 0)
         {
             if (species == null) return null;
             float weight = Mathf.Round(UnityEngine.Random.Range(0.45f, 4.8f) * (1f + (int)species.ParsedRarity * 0.55f) * 100f) / 100f;
-            int value = Mathf.RoundToInt(species.basePrice * (0.85f + weight * 0.12f) * (1f + Mathf.Max(0f, sellBonusPercent) / 100f));
+
+            // Every fish sold to The Wanderer increases ecosystemCorruption (Lake Haze),
+            // increasing the chance that caught fish emerge visibly mutated!
+            bool mutated = species.isMutant;
+            if (!mutated && ecosystemCorruption >= 5)
+            {
+                float chance = Mathf.Lerp(0.22f, 0.80f, Mathf.Clamp01((ecosystemCorruption - 4f) / 75f));
+                mutated = UnityEngine.Random.value < chance;
+            }
+
+            float mutantPriceMult = mutated ? 1.35f : 1.0f;
+            int value = Mathf.RoundToInt(species.basePrice * (0.85f + weight * 0.12f) * (1f + Mathf.Max(0f, sellBonusPercent) / 100f) * mutantPriceMult);
             return new CaughtFishRecord
             {
                 speciesId = species.id,
                 weightKg = weight,
-                sellPrice = value
+                sellPrice = Mathf.Max(5, value),
+                isMutated = mutated
             };
         }
 
